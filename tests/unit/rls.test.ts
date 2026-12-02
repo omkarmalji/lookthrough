@@ -71,6 +71,13 @@ describe("row level security", () => {
     ).rejects.toThrow();
   });
 
+  it("lets a user edit their display name but not their platform role", async () => {
+    await db.query("INSERT INTO profiles (user_id, full_name) VALUES ($1, 'Example')", [userA]);
+    const rows = await asUser(db, userA, (q) => q.query("UPDATE profiles SET full_name = 'Updated' RETURNING full_name"));
+    expect(rows.rows).toEqual([{ full_name: "Updated" }]);
+    await expect(asUser(db, userA, (q) => q.query("UPDATE profiles SET is_platform_admin = true"))).rejects.toThrow();
+  });
+
   it("anonymous sessions see nothing", async () => {
     await db.exec("BEGIN; SET LOCAL ROLE anon;");
     try {

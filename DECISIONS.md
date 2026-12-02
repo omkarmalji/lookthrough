@@ -12,3 +12,5 @@ One line per decision: what was chosen, and why.
 - User-scoped reads go through `withUser()` (sets role `authenticated` and JWT claims in a transaction) so RLS applies to Drizzle queries; jobs and seed use the raw connection.
 - RLS is tested offline against PGlite with a stub `auth.uid()`, using the real migration files.
 - The guard exempts only exact supplied source titles inside quotes. It checks and audits both generated attempts and the text ultimately served by the fallback.
+- The proxy refreshes the session and the server checks database membership and admin status. Authenticated users can edit only their display name in profiles.
+- Onboarding creates membership, profile and optional demo portfolio copies in one transaction, with a per-user lock to prevent duplicate workspaces.

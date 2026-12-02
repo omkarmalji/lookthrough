@@ -1,10 +1,11 @@
 # Progress
 
 - Phase 1, 2, engine, guard: green, migrations applied to Supabase.
+- Phase 7: typecheck, lint and 71 tests passed (996d147).
 
 - [x] 1 Scaffold
 - [x] 2 Database
-- [ ] 3 Auth and onboarding
+- [x] 3 Auth and onboarding
 - [ ] 4 Seed demo data
 - [ ] 5 UI kit
 - [x] 6 Exposure and matching engine
