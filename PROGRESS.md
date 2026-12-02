@@ -4,6 +4,7 @@
 - Phase 7: typecheck, lint and 71 tests passed (996d147).
 - Phase 3: typecheck, lint and 72 tests passed. Access migration applied to Supabase (b5e629d).
 - Phase 4: typecheck, lint and 72 tests passed. Supabase seeded 25 clients, 222 firm-scope and client cards, and 9 investor cards (c816c0d).
+- Phase 5: typecheck, lint and 72 tests passed (295adc3).
 
 - [x] 1 Scaffold
 - [x] 2 Database
@@ -12,7 +13,7 @@
 - [x] 5 UI kit
 - [x] 6 Exposure and matching engine
 - [x] 7 Compliance, cards and audit (handoff priority)
-- [ ] 8 Today, events and briefing
+- [x] 8 Today, events and briefing
 - [ ] 9 Portfolio, exposure and clients
 - [ ] 10 Client notes
 - [ ] 11 Imports, ingestion, jobs and pricing
