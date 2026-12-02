@@ -13,12 +13,12 @@ import { SourceChip } from "./source-chip";
 
 type CardAction = (form: FormData) => Promise<void>;
 
-export function ImpactCard({ id, eventId, eventType, severity, body, pinned, seen, update, compact }: {
+export function ImpactCard({ id, eventId, eventType, severity, body, pinned, seen, update, compact, clientId }: {
   id: string; eventId: string; eventType: EngineEvent["type"]; severity: number; body: ImpactCardBody;
-  pinned?: boolean; seen?: boolean; update?: CardAction; compact?: boolean;
+  pinned?: boolean; seen?: boolean; update?: CardAction; compact?: boolean; clientId?: string;
 }) {
   const firm = body.affected_clients !== undefined;
-  const url = `/app/events/${eventId}`;
+  const url = `/app/events/${eventId}${clientId ? `?client=${clientId}` : ""}`;
   return <article className={cn("flex min-w-0 flex-col rounded-lg border border-l-[3px] bg-card p-4 sm:p-5", eventRules[eventType])}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-xs font-medium text-muted-foreground">{eventLabels[eventType]} <span aria-hidden>·</span> {severityLabel[severity]} severity</p>

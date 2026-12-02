@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { ExposureBar } from "@/components/cards/exposure-bar";
+import { EmptyState } from "@/components/page-heading";
+import { buttonVariants } from "@/components/ui/button";
+import { ExposureTreemap } from "@/components/charts/exposure-treemap";
+import type { ExposureSummary } from "@/lib/engine/exposure";
+import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
+import { stripDashes } from "@/lib/compliance/guard";
+
+export function Exposure({ summary }: { summary: ExposureSummary }) {
+  if (!summary.totalInr) return <EmptyState title="No exposure to show" description="Add holdings to see the underlying companies, sectors and factors." />;
+  const tree = summary.sectors.map((sector) => ({
+    name: sector.key, size: sector.valueInr,
+    children: sector.key === "Unmapped" ? summary.unmapped.map((item) => ({ name: item.name, size: item.valueInr }))
+      : summary.companies.filter((item) => (item.sector ?? "Other") === sector.key).map((item) => ({ name: item.name, size: item.valueInr })),
+  }));
+  return <div className="grid gap-5 xl:grid-cols-2">
+    <section aria-labelledby="sector-exposure" className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
+      <h2 id="sector-exposure" className="mb-3 font-serif text-2xl">Sector and company exposure</h2>
+      <ExposureTreemap data={tree} />
+      <details className="mt-3 border-t pt-3 text-sm">
+        <summary className="cursor-pointer font-medium text-brand">View chart data</summary>
+        <table className="mt-2 w-full text-left text-sm">
+          <thead className="text-xs text-muted-foreground"><tr><th scope="col">Sector</th><th scope="col" className="text-right">Exposure</th></tr></thead>
+          <tbody className="divide-y">{summary.sectors.map((item) => <tr key={item.key}>
+            <td className="py-2">{stripDashes(item.key)}</td><td className="num text-right" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</td>
+          </tr>)}</tbody>
+        </table>
+      </details>
+    </section>
+    <section className="rounded-lg border bg-card p-4 sm:p-5">
+      <h2 className="mb-3 font-serif text-2xl">Factor exposure</h2>
+      {summary.factors.length ? <ul className="divide-y">{summary.factors.map((factor) => <li key={factor.factorId} className="py-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span>{stripDashes(factor.name)} {factor.unreviewedInr > 0 && <span className="text-xs text-caution">Unreviewed</span>}</span>
+          <span className="num whitespace-nowrap" title={formatInr(factor.totalInr)}>{formatInrShort(factor.totalInr)} · {formatPct(factor.totalPct)}</span>
+        </div>
+        <ExposureBar className="mt-2" value={factor.totalPct} />
+        <p className="mt-1 text-xs text-muted-foreground">Positive {formatPct(factor.positivePct)} · Negative {formatPct(factor.negativePct)} · Mixed {formatPct(factor.mixedPct)}</p>
+      </li>)}</ul> : <p className="text-sm text-muted-foreground">No factor tags for the current holdings.</p>}
+    </section>
+    <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <h2 className="font-serif text-2xl">Top company concentrations</h2>
+      <table className="mt-3 w-full text-left text-sm">
+        <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2">Company and source breakdown</th><th scope="col" className="text-right">Total weight</th></tr></thead>
+        <tbody className="divide-y">{summary.companies.slice(0, 10).map((company) => <tr key={company.instrumentId}>
+          <td className="py-3 pr-2"><p className="font-medium">{stripDashes(company.name)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{company.sources.map((item) => `${stripDashes(item.via)} ${formatPct(item.pct)}`).join(" · ")}</p>
+          </td><td className="num text-right" title={formatInr(company.valueInr)}>{formatPct(company.pct)}</td>
+        </tr>)}</tbody>
+      </table>
+    </section>
+    {summary.unmapped.length > 0 && <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Unmapped holdings</h2>
+        <Link href="/app/import#manual" className={buttonVariants({ variant: "outline" })}>Add constituents</Link>
+      </div>
+      <ul className="mt-3 divide-y">{summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><span>{stripDashes(item.name)}</span><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
+    </section>}
+  </div>;
+}

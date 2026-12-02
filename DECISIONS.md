@@ -16,3 +16,4 @@ One line per decision: what was chosen, and why.
 - Onboarding creates membership, profile and optional demo portfolio copies in one transaction, with a per-user lock to prevent duplicate workspaces.
 - Demo holdings, prices and events use deterministic IDs and clearly marked synthetic sources. The admin demo credential is separate from both public demo credentials.
 - Matching uses the same engine for seeded and real workspaces. The event materiality threshold controls card creation and card refresh preserves pins and seen status.
+- Portfolio and client tables use semantic HTML with their filtering on the server. Recharts handles the exposure treemap, with the underlying numbers available in tables.
