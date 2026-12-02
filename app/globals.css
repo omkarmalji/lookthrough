@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-heading: var(--font-newsreader), Georgia, serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-surface: var(--card);
+  --color-ink: var(--foreground);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-negative: var(--negative);
+  --color-caution: var(--caution);
+  --color-positive: var(--positive);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-2xl: calc(var(--radius) * 1.6);
+}
+
+:root {
+  --radius: 10px;
+  --background: #faf9f6;
+  --foreground: #1c1c1a;
+  --card: #ffffff;
+  --card-foreground: #1c1c1a;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1a;
+  --primary: #1f5e4a;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efe9;
+  --secondary-foreground: #1c1c1a;
+  --muted: #f1efe9;
+  --muted-foreground: #6b6a65;
+  --accent: #eef3f0;
+  --accent-foreground: #1c1c1a;
+  --destructive: #b4432f;
+  --border: #e7e5df;
+  --input: #e0ded7;
+  --ring: #1f5e4a;
+  --brand: #1f5e4a;
+  --brand-soft: #e6efea;
+  --negative: #b4432f;
+  --caution: #a26b17;
+  --positive: #2f7a4f;
+  --heat-0: #f1efe9;
+  --heat-1: #d5e3dc;
+  --heat-2: #a7c6b7;
+  --heat-3: #5f9580;
+  --heat-4: #1f5e4a;
+  --chart-1: #1f5e4a;
+  --chart-2: #5f9580;
+  --chart-3: #a7c6b7;
+  --chart-4: #8a877e;
+  --chart-5: #c9c6bd;
+}
+
+.dark {
+  --background: #111210;
+  --foreground: #ecebe6;
+  --card: #1a1b19;
+  --card-foreground: #ecebe6;
+  --popover: #1a1b19;
+  --popover-foreground: #ecebe6;
+  --primary: #5fae8f;
+  --primary-foreground: #0d1a15;
+  --secondary: #242522;
+  --secondary-foreground: #ecebe6;
+  --muted: #242522;
+  --muted-foreground: #a3a29b;
+  --accent: #1f2a25;
+  --accent-foreground: #ecebe6;
+  --destructive: #e07a63;
+  --border: #2c2d2a;
+  --input: #34352f;
+  --ring: #5fae8f;
+  --brand: #5fae8f;
+  --brand-soft: #1d2b25;
+  --negative: #e07a63;
+  --caution: #d9a54b;
+  --positive: #6cbf8c;
+  --heat-0: #1f201d;
+  --heat-1: #22342c;
+  --heat-2: #2c5242;
+  --heat-3: #3f7d64;
+  --heat-4: #5fae8f;
+  --chart-1: #5fae8f;
+  --chart-2: #3f7d64;
+  --chart-3: #2c5242;
+  --chart-4: #8a877e;
+  --chart-5: #4a4a45;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01";
+  }
+  html {
+    @apply font-sans;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .fade-in {
+    animation: fade-in 150ms ease-out both;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+}
