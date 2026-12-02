@@ -8,3 +8,6 @@ One line per decision: what was chosen, and why.
 - Tailwind v4 runs through the `@tailwindcss/turbopack` loader that create-next-app 16.5 sets up, not PostCSS.
 - Database connections use the Supabase pooler (transaction pooler on 6543 for the app with `prepare: false`, session pooler on 5432 for migrations and seed) because the direct host is IPv6 only on the free tier.
 - Added `DATABASE_URL_SESSION` env var for migrations and seed; it falls back to `DATABASE_URL`.
+- Private instruments (an org's own PMS, AIF or unlisted entries) and firm-created manual events carry an owner org id so RLS keeps them inside that org; shared reference data stays readable by every signed-in user.
+- User-scoped reads go through `withUser()` (sets role `authenticated` and JWT claims in a transaction) so RLS applies to Drizzle queries; jobs and seed use the raw connection.
+- RLS is tested offline against PGlite with a stub `auth.uid()`, using the real migration files.
