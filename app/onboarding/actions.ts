@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { flags } from "@/lib/env";
 import { createWorkspace } from "@/lib/db/queries/workspaces";
+import { matchWorkspace } from "@/lib/jobs/match-events";
 
 const fields = z.object({
   type: z.enum(["individual", "pms", "ria"]),
@@ -22,5 +23,6 @@ export async function startWorkspace(form: FormData) {
     type, name: type === "individual" ? "My portfolio" : name,
     sebiRegNo: type === "individual" ? null : sebiRegNo || null,
   }, useDemo);
+  if (workspace.copied && workspace.orgId) await matchWorkspace(workspace.orgId, false);
   redirect(workspace.copied || !workspace.created ? "/app" : "/app/import");
 }

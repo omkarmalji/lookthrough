@@ -14,3 +14,5 @@ One line per decision: what was chosen, and why.
 - The guard exempts only exact supplied source titles inside quotes. It checks and audits both generated attempts and the text ultimately served by the fallback.
 - The proxy refreshes the session and the server checks database membership and admin status. Authenticated users can edit only their display name in profiles.
 - Onboarding creates membership, profile and optional demo portfolio copies in one transaction, with a per-user lock to prevent duplicate workspaces.
+- Demo holdings, prices and events use deterministic IDs and clearly marked synthetic sources. The admin demo credential is separate from both public demo credentials.
+- Matching uses the same engine for seeded and real workspaces. The event materiality threshold controls card creation and card refresh preserves pins and seen status.

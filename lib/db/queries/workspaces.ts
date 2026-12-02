@@ -40,6 +40,6 @@ export async function createWorkspace(userId: string, fullName: string, values: 
     if (!copied && organization.type === "individual") {
       await tx.insert(clients).values({ orgId: organization.id, name: "Me" });
     }
-    return { created: true, copied };
+    return { created: true, copied, orgId: organization.id };
   });
 }

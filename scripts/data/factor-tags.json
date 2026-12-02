@@ -1,0 +1,338 @@
+[
+  {
+    "symbol": "ONGC",
+    "slug": "crude_oil",
+    "direction": "positive",
+    "rationale": "Upstream crude realisations track benchmark prices."
+  },
+  {
+    "symbol": "RELIANCE",
+    "slug": "crude_oil",
+    "direction": "mixed",
+    "rationale": "Upstream production and refining margins respond differently."
+  },
+  {
+    "symbol": "BPCL",
+    "slug": "crude_oil",
+    "direction": "negative",
+    "rationale": "Crude prices change refinery feedstock and fuel marketing costs."
+  },
+  {
+    "symbol": "IOC",
+    "slug": "crude_oil",
+    "direction": "negative",
+    "rationale": "Higher crude raises fuel inventory and feedstock costs."
+  },
+  {
+    "symbol": "INDIGO",
+    "slug": "crude_oil",
+    "direction": "negative",
+    "rationale": "Jet fuel is a major operating expense."
+  },
+  {
+    "symbol": "GAIL",
+    "slug": "natural_gas",
+    "direction": "mixed",
+    "rationale": "Gas trading margins depend on input and contracted sale prices."
+  },
+  {
+    "symbol": "HDFCBANK",
+    "slug": "india_policy_rate",
+    "direction": "mixed",
+    "rationale": "Policy changes affect both loan yields and deposit costs."
+  },
+  {
+    "symbol": "ICICIBANK",
+    "slug": "india_policy_rate",
+    "direction": "mixed",
+    "rationale": "Loan and deposit rates reset at different speeds."
+  },
+  {
+    "symbol": "SBIN",
+    "slug": "india_policy_rate",
+    "direction": "mixed",
+    "rationale": "Repo movements affect loan pricing and funding costs."
+  },
+  {
+    "symbol": "KOTAKBANK",
+    "slug": "india_policy_rate",
+    "direction": "mixed",
+    "rationale": "Floating loan yields and deposits respond to rates."
+  },
+  {
+    "symbol": "AXISBANK",
+    "slug": "rbi_banking_regulation",
+    "direction": "mixed",
+    "rationale": "RBI prudential rules influence capital and loan policies."
+  },
+  {
+    "symbol": "BANKBARODA",
+    "slug": "bank_credit_growth",
+    "direction": "positive",
+    "rationale": "Domestic loan demand affects credit origination."
+  },
+  {
+    "symbol": "BAJFINANCE",
+    "slug": "india_policy_rate",
+    "direction": "mixed",
+    "rationale": "Wholesale funding and consumer loan yields respond to rates."
+  },
+  {
+    "symbol": "CHOLAFIN",
+    "slug": "india_policy_rate",
+    "direction": "negative",
+    "rationale": "Vehicle lenders depend on borrowing costs."
+  },
+  {
+    "symbol": "SHRIRAMFIN",
+    "slug": "bank_credit_growth",
+    "direction": "positive",
+    "rationale": "Credit demand supports commercial vehicle lending volumes."
+  },
+  {
+    "symbol": "TCS",
+    "slug": "usd_inr",
+    "direction": "positive",
+    "rationale": "Dollar receipts translate to more rupees when the rupee is weaker."
+  },
+  {
+    "symbol": "INFY",
+    "slug": "usd_inr",
+    "direction": "positive",
+    "rationale": "North American client revenue is material."
+  },
+  {
+    "symbol": "HCLTECH",
+    "slug": "us_it_demand",
+    "direction": "positive",
+    "rationale": "US enterprise budgets influence service projects."
+  },
+  {
+    "symbol": "WIPRO",
+    "slug": "us_it_demand",
+    "direction": "positive",
+    "rationale": "US technology spending influences contract demand."
+  },
+  {
+    "symbol": "TECHM",
+    "slug": "usd_inr",
+    "direction": "positive",
+    "rationale": "Foreign service revenue converts into rupees."
+  },
+  {
+    "symbol": "LTM",
+    "slug": "us_it_demand",
+    "direction": "positive",
+    "rationale": "US enterprise clients drive technology services demand."
+  },
+  {
+    "symbol": "SUNPHARMA",
+    "slug": "us_tariffs",
+    "direction": "negative",
+    "rationale": "US sales make import barriers relevant."
+  },
+  {
+    "symbol": "DRREDDY",
+    "slug": "usfda_regulation",
+    "direction": "mixed",
+    "rationale": "US inspections affect generic drug market access."
+  },
+  {
+    "symbol": "CIPLA",
+    "slug": "us_tariffs",
+    "direction": "negative",
+    "rationale": "US product shipments can face tariff measures."
+  },
+  {
+    "symbol": "DIVISLAB",
+    "slug": "us_tariffs",
+    "direction": "negative",
+    "rationale": "Active ingredient exports could face import costs."
+  },
+  {
+    "symbol": "ZYDUSLIFE",
+    "slug": "usfda_regulation",
+    "direction": "mixed",
+    "rationale": "US plant approvals and inspections affect supply."
+  },
+  {
+    "symbol": "TORNTPHARM",
+    "slug": "usfda_regulation",
+    "direction": "mixed",
+    "rationale": "Plant inspections inform US market access."
+  },
+  {
+    "symbol": "HAL",
+    "slug": "defence_spending",
+    "direction": "positive",
+    "rationale": "Domestic military orders drive aircraft production."
+  },
+  {
+    "symbol": "BEL",
+    "slug": "defence_spending",
+    "direction": "positive",
+    "rationale": "Defence programmes demand electronic systems."
+  },
+  {
+    "symbol": "MAZDOCK",
+    "slug": "defence_spending",
+    "direction": "positive",
+    "rationale": "Naval procurement supports shipyard orders."
+  },
+  {
+    "symbol": "LT",
+    "slug": "govt_capex",
+    "direction": "positive",
+    "rationale": "Public infrastructure spending supports engineering orders."
+  },
+  {
+    "symbol": "ABB",
+    "slug": "power_demand",
+    "direction": "positive",
+    "rationale": "Electrification equipment serves utility and industrial projects."
+  },
+  {
+    "symbol": "SIEMENS",
+    "slug": "govt_capex",
+    "direction": "positive",
+    "rationale": "Public rail and industrial projects contribute order demand."
+  },
+  {
+    "symbol": "NTPC",
+    "slug": "power_demand",
+    "direction": "positive",
+    "rationale": "Electricity consumption affects dispatch and generation."
+  },
+  {
+    "symbol": "POWERGRID",
+    "slug": "power_demand",
+    "direction": "positive",
+    "rationale": "Higher electricity demand increases transmission requirements."
+  },
+  {
+    "symbol": "TATASTEEL",
+    "slug": "steel_metals_prices",
+    "direction": "positive",
+    "rationale": "Steel prices influence realisations per tonne."
+  },
+  {
+    "symbol": "JSWSTEEL",
+    "slug": "steel_metals_prices",
+    "direction": "positive",
+    "rationale": "Steel prices affect revenue and margins."
+  },
+  {
+    "symbol": "HINDALCO",
+    "slug": "copper_aluminium",
+    "direction": "positive",
+    "rationale": "Aluminium and copper prices influence metal realisations."
+  },
+  {
+    "symbol": "VEDL",
+    "slug": "copper_aluminium",
+    "direction": "positive",
+    "rationale": "Metal prices affect mining and smelting revenues."
+  },
+  {
+    "symbol": "M&M",
+    "slug": "monsoon_rural_demand",
+    "direction": "positive",
+    "rationale": "Rainfall and farm incomes affect tractor demand."
+  },
+  {
+    "symbol": "MARUTI",
+    "slug": "auto_demand",
+    "direction": "positive",
+    "rationale": "Passenger vehicle volumes drive car sales."
+  },
+  {
+    "symbol": "TVSMOTOR",
+    "slug": "gst_changes",
+    "direction": "mixed",
+    "rationale": "Vehicle taxation changes affect prices and volumes."
+  },
+  {
+    "symbol": "EICHERMOT",
+    "slug": "auto_demand",
+    "direction": "positive",
+    "rationale": "Two-wheeler demand influences units sold."
+  },
+  {
+    "symbol": "HINDUNILVR",
+    "slug": "fmcg_input_costs",
+    "direction": "negative",
+    "rationale": "Packaging and commodity inputs affect product costs."
+  },
+  {
+    "symbol": "ITC",
+    "slug": "gst_changes",
+    "direction": "mixed",
+    "rationale": "Excise and indirect tax rules influence product prices."
+  },
+  {
+    "symbol": "NESTLEIND",
+    "slug": "fmcg_input_costs",
+    "direction": "negative",
+    "rationale": "Milk, coffee and packaging prices affect costs."
+  },
+  {
+    "symbol": "BRITANNIA",
+    "slug": "monsoon_rural_demand",
+    "direction": "positive",
+    "rationale": "Rural purchasing power supports packaged food demand."
+  },
+  {
+    "symbol": "ASIANPAINT",
+    "slug": "crude_oil",
+    "direction": "negative",
+    "rationale": "Oil-linked materials influence paint manufacturing costs."
+  },
+  {
+    "symbol": "BHARTIARTL",
+    "slug": "telecom_tariffs",
+    "direction": "positive",
+    "rationale": "Mobile tariff changes affect revenue per subscriber."
+  },
+  {
+    "symbol": "BSE",
+    "slug": "sebi_market_rules",
+    "direction": "mixed",
+    "rationale": "Derivatives rules affect trading volume and product design."
+  },
+  {
+    "symbol": "HDFCAMC",
+    "slug": "sebi_market_rules",
+    "direction": "mixed",
+    "rationale": "Fund regulation affects product structure and distribution."
+  },
+  {
+    "symbol": "DLF",
+    "slug": "real_estate_cycle",
+    "direction": "positive",
+    "rationale": "Housing demand influences sales and project bookings."
+  },
+  {
+    "symbol": "TITAN",
+    "slug": "gold_price",
+    "direction": "mixed",
+    "rationale": "Gold prices affect jewellery ticket size and demand."
+  },
+  {
+    "symbol": "POLYCAB",
+    "slug": "copper_aluminium",
+    "direction": "mixed",
+    "rationale": "Copper and aluminium influence cable input costs."
+  },
+  {
+    "symbol": "ADANIPORTS",
+    "slug": "middle_east_conflict",
+    "direction": "mixed",
+    "rationale": "Regional routing changes can affect cargo volumes."
+  },
+  {
+    "symbol": "ULTRACEMCO",
+    "slug": "govt_capex",
+    "direction": "positive",
+    "rationale": "Infrastructure projects create cement demand."
+  }
+]

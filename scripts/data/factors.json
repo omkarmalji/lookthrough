@@ -1,0 +1,194 @@
+[
+  {
+    "slug": "crude_oil",
+    "name": "Brent crude",
+    "category": "commodity",
+    "description": "Crude oil costs and upstream selling prices."
+  },
+  {
+    "slug": "natural_gas",
+    "name": "Natural gas",
+    "category": "commodity",
+    "description": "Natural gas costs and realised selling prices."
+  },
+  {
+    "slug": "usd_inr",
+    "name": "USD / INR",
+    "category": "currency",
+    "description": "Dollar revenue, imports and currency translation."
+  },
+  {
+    "slug": "us_rates",
+    "name": "US interest rates",
+    "category": "rates",
+    "description": "US policy rates and Treasury yields."
+  },
+  {
+    "slug": "india_policy_rate",
+    "name": "RBI policy rate",
+    "category": "rates",
+    "description": "RBI policy rates and domestic borrowing costs."
+  },
+  {
+    "slug": "india_inflation",
+    "name": "India inflation",
+    "category": "macro",
+    "description": "Domestic consumer prices and purchasing power."
+  },
+  {
+    "slug": "india_bond_yields",
+    "name": "India bond yields",
+    "category": "rates",
+    "description": "Government bond yields and funding costs."
+  },
+  {
+    "slug": "us_tariffs",
+    "name": "US tariffs",
+    "category": "geopolitical",
+    "description": "US import duties on goods from India and elsewhere."
+  },
+  {
+    "slug": "china_supply_chain",
+    "name": "China supply chains",
+    "category": "geopolitical",
+    "description": "Suppliers and demand connected to China."
+  },
+  {
+    "slug": "middle_east_conflict",
+    "name": "Middle East tensions",
+    "category": "geopolitical",
+    "description": "Regional conflict, fuel routes and shipping risks."
+  },
+  {
+    "slug": "russia_sanctions",
+    "name": "Russia sanctions",
+    "category": "geopolitical",
+    "description": "Restrictions on Russian energy, trade and payments."
+  },
+  {
+    "slug": "monsoon_rural_demand",
+    "name": "Monsoon and rural demand",
+    "category": "sector_demand",
+    "description": "Rainfall, farm incomes and rural spending."
+  },
+  {
+    "slug": "govt_capex",
+    "name": "Government capital spending",
+    "category": "sector_demand",
+    "description": "Public infrastructure orders and capital budgets."
+  },
+  {
+    "slug": "defence_spending",
+    "name": "Defence spending",
+    "category": "sector_demand",
+    "description": "Government spending on defence procurement."
+  },
+  {
+    "slug": "us_it_demand",
+    "name": "US technology demand",
+    "category": "sector_demand",
+    "description": "US client spending on software and IT services."
+  },
+  {
+    "slug": "usfda_regulation",
+    "name": "USFDA oversight",
+    "category": "regulatory",
+    "description": "US regulator inspections and pharmaceutical approvals."
+  },
+  {
+    "slug": "steel_metals_prices",
+    "name": "Steel and metals prices",
+    "category": "commodity",
+    "description": "International steel and ferrous metal prices."
+  },
+  {
+    "slug": "copper_aluminium",
+    "name": "Copper and aluminium",
+    "category": "commodity",
+    "description": "Nonferrous metal prices and input costs."
+  },
+  {
+    "slug": "gold_price",
+    "name": "Gold price",
+    "category": "commodity",
+    "description": "Gold prices, collateral values and jewellery demand."
+  },
+  {
+    "slug": "bank_credit_growth",
+    "name": "Bank credit growth",
+    "category": "macro",
+    "description": "Growth in outstanding domestic bank loans."
+  },
+  {
+    "slug": "rbi_banking_regulation",
+    "name": "RBI banking regulation",
+    "category": "regulatory",
+    "description": "Bank capital, lending and compliance rules."
+  },
+  {
+    "slug": "auto_demand",
+    "name": "Vehicle demand",
+    "category": "sector_demand",
+    "description": "Demand for domestic passenger and commercial vehicles."
+  },
+  {
+    "slug": "ev_transition",
+    "name": "Electric vehicle transition",
+    "category": "sector_demand",
+    "description": "Adoption of electric vehicles and related components."
+  },
+  {
+    "slug": "real_estate_cycle",
+    "name": "Real estate cycle",
+    "category": "sector_demand",
+    "description": "Housing demand, construction and property prices."
+  },
+  {
+    "slug": "power_demand",
+    "name": "Power demand",
+    "category": "sector_demand",
+    "description": "Industrial and household electricity consumption."
+  },
+  {
+    "slug": "telecom_tariffs",
+    "name": "Telecom pricing",
+    "category": "sector_demand",
+    "description": "Mobile service prices and revenue per subscriber."
+  },
+  {
+    "slug": "fmcg_input_costs",
+    "name": "Consumer goods input costs",
+    "category": "commodity",
+    "description": "Key ingredients and packaging costs."
+  },
+  {
+    "slug": "gst_changes",
+    "name": "GST changes",
+    "category": "regulatory",
+    "description": "Goods and Services Tax rates and rules."
+  },
+  {
+    "slug": "fii_flows",
+    "name": "Foreign institutional flows",
+    "category": "macro",
+    "description": "Foreign institutional equity and debt flows."
+  },
+  {
+    "slug": "sebi_market_rules",
+    "name": "SEBI market rules",
+    "category": "regulatory",
+    "description": "Domestic securities market and intermediary rules."
+  },
+  {
+    "slug": "pli_export_incentives",
+    "name": "Export and production incentives",
+    "category": "regulatory",
+    "description": "Manufacturing and export incentives in India."
+  },
+  {
+    "slug": "nri_rules",
+    "name": "NRI investment rules",
+    "category": "regulatory",
+    "description": "Investment, reporting and remittance rules for nonresidents."
+  }
+]
