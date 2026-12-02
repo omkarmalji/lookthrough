@@ -3,17 +3,15 @@ import { Button } from "@/components/ui/button";
 import { ExposureBar } from "@/components/cards/exposure-bar";
 import { EmptyState } from "@/components/page-heading";
 import type { ClientPortfolio } from "@/lib/db/queries/client-views";
-import type { InstrumentType } from "@/lib/engine/types";
-import { formatDate } from "@/lib/format/dates";
+import { assetLabels } from "@/lib/format/asset-labels";
+import { formatDate, istDateString } from "@/lib/format/dates";
 import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
 import { stripDashes } from "@/lib/compliance/guard";
+import { requireWorkspace } from "@/lib/auth/session";
+import { getNriData } from "@/lib/db/queries/nri";
+import { NriPosition } from "./nri-position";
 
-export const assetLabels: Record<InstrumentType, string> = {
-  equity_listed: "Listed shares", etf: "ETFs", mf: "Mutual funds", pms_strategy: "PMS strategies",
-  aif: "AIFs", unlisted_equity: "Unlisted shares", bond: "Bonds", cash: "Cash", other: "Other assets",
-};
-
-export function Holdings({ data }: { data: ClientPortfolio }) {
+export async function Holdings({ data }: { data: ClientPortfolio }) {
   const { client, rows, quotes, exposure } = data;
   if (!rows.length) return <EmptyState title="No holdings yet" description="Import a holdings file or enter a position manually."
     action={<Button asChild><Link href="/app/import">Import holdings</Link></Button>} />;
@@ -23,7 +21,10 @@ export function Holdings({ data }: { data: ClientPortfolio }) {
     total: group.reduce((sum, row) => sum + row.valueInr, 0),
   })).sort((a, b) => b.total - a.total);
   const percentage = (value: number) => exposure.totalInr > 0 ? 100 * value / exposure.totalInr : 0;
-  const nri = client?.residency !== "resident";
+  const nri = client?.residency === "nri" || client?.residency === "oci";
+  const workspace = nri ? await requireWorkspace() : null;
+  const nriData = workspace ? await getNriData(workspace.user.id, workspace.org.id) : null;
+  const today = istDateString();
   const latest = rows.reduce((mostRecent, row) => row.asOf > mostRecent ? row.asOf : mostRecent, "");
   return <>
     <section aria-labelledby="allocation-label" className="mb-6 rounded-lg border bg-card p-5">
@@ -40,6 +41,12 @@ export function Holdings({ data }: { data: ClientPortfolio }) {
         </li>)}
       </ul>
     </section>
+    {nriData && nriData.related.length > 0 && <section className="mb-6 rounded-lg border bg-card p-5">
+      <h2 className="font-serif text-xl">Currency and NRI updates</h2>
+      <ul className="mt-2 divide-y">{nriData.related.map((event) => <li key={event.id} className="flex justify-between gap-3 py-2 text-sm">
+        <Link href={`/app/events/${event.id}`} className="text-brand hover:underline">{stripDashes(event.title)}</Link><span className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(event.at)}</span>
+      </li>)}</ul>
+    </section>}
     <div className="space-y-5">
       {totals.map(({ type, group, total }) => <section key={type} className="overflow-hidden rounded-lg border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5"><h2 className="font-serif text-2xl">{assetLabels[type]}</h2><p className="num text-sm" title={formatInr(total)}>{formatInrShort(total)}</p></div>
@@ -61,7 +68,7 @@ export function Holdings({ data }: { data: ClientPortfolio }) {
                   </> : <p className="mt-1 text-xs text-muted-foreground">No price band available</p>)}
                 </td>
                 <td className="whitespace-nowrap py-3 pl-3 text-xs text-muted-foreground">{formatDate(asOf)}</td>
-                {nri && <td className="py-3 pl-3 text-xs text-muted-foreground">{holding.nriRoute === "non_repatriable" ? "Non-repatriable" : holding.nriRoute === "repatriable" ? "Repatriable" : "Unspecified"}{holding.fundingAccount && ` · ${holding.fundingAccount}`}</td>}
+                {nri && <td className="align-top py-3 pl-3 text-xs text-muted-foreground"><NriPosition holding={holding} rule={nriData?.rules[instrument.type]} today={today} unlisted={isUnlisted} /></td>}
                 <td className="whitespace-nowrap py-3 pl-3 text-right"><p className="num" title={formatInr(valueInr)}>{formatInrShort(valueInr)}</p><p className="num text-xs text-muted-foreground">{formatPct(percentage(valueInr))}</p></td>
               </tr>;
             })}</tbody>
