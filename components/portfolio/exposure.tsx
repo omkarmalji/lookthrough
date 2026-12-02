@@ -53,7 +53,7 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Unmapped holdings</h2>
         <Link href="/app/import#manual" className={buttonVariants({ variant: "outline" })}>Add constituents</Link>
       </div>
-      <ul className="mt-3 divide-y">{summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><span>{stripDashes(item.name)}</span><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
+      <ul className="mt-3 divide-y">{summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><Link href={`/app/import?parent=${item.parentId}#manual`} className="text-brand hover:underline">{stripDashes(item.name)}</Link><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
     </section>}
   </div>;
 }

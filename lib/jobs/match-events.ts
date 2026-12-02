@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { eventEntities, eventFactors, events, impactCards, impacts, orgs, prices, llmAuditLog } from "@/lib/db/schema";
 import { loadPortfolioData } from "@/lib/db/queries/portfolio";
@@ -23,7 +23,7 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
         or(isNull(events.createdByOrgId), eq(events.createdByOrgId, orgId)),
         inArray(events.status, ["classified", "matched"]),
         sql`${events.publishedAt} >= ${addDaysIso(istDateString(), -180)}::date`,
-      )),
+      )).orderBy(desc(events.publishedAt), events.id),
     ]);
     if (!rows.length) return { impacts: 0, cards: 0 };
     const ids = rows.map((row) => row.id);
@@ -58,7 +58,10 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
     const nextCards: NewCard[] = [];
     const retained = new Set<string>();
     const audit: AuditEntry[] = [];
+    const clusters = new Set<string>();
     for (const row of rows) {
+      if (row.clusterId && clusters.has(row.clusterId)) continue;
+      if (row.clusterId) clusters.add(row.clusterId);
       const event: EngineEvent = {
         id: row.id, type: row.type, severity: row.severity,
         entityInstrumentIds: entities.filter((entity) => entity.eventId === row.id).map((entity) => entity.instrumentId),

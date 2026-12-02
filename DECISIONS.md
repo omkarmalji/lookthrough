@@ -18,3 +18,5 @@ One line per decision: what was chosen, and why.
 - Matching uses the same engine for seeded and real workspaces. The event materiality threshold controls card creation and card refresh preserves pins and seen status.
 - Portfolio and client tables use semantic HTML with their filtering on the server. Recharts handles the exposure treemap, with the underlying numbers available in tables.
 - Repeated drafting for the same client and event opens the existing note. Copy includes the current preview; PDF reflects the saved version.
+- CSV confirmation atomically replaces the same broker snapshot for each listed client. Manual positions keep their own statement value so broker prices never become global prices.
+- Job runs are recorded in Postgres with concurrency checks. Source failures are reported as partial runs and the remaining jobs continue.

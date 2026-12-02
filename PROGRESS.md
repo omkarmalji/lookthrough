@@ -7,6 +7,7 @@
 - Phase 5: typecheck, lint and 72 tests passed (295adc3).
 - Phase 8: typecheck, lint and 72 tests passed (a050ef7).
 - Phase 9: typecheck, lint and 72 tests passed (eb8ccd3).
+- Phase 10: typecheck, lint and 72 tests passed (0ab15a2).
 
 - [x] 1 Scaffold
 - [x] 2 Database
@@ -18,7 +19,7 @@
 - [x] 8 Today, events and briefing
 - [x] 9 Portfolio, exposure and clients
 - [x] 10 Client notes
-- [ ] 11 Imports, ingestion, jobs and pricing
+- [x] 11 Imports, ingestion, jobs and pricing
 - [ ] 12 Admin review and NRI
 - [ ] 13 Optional CAS parsing
 - [ ] 14 Polish and browser checks

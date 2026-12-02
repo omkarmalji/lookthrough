@@ -6,7 +6,7 @@ import { eventLabels, severityLabel } from "@/lib/events/labels";
 import { formatDate } from "@/lib/format/dates";
 import { stripDashes } from "@/lib/compliance/guard";
 import { EmptyState, PageHeading } from "@/components/page-heading";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Events" };
@@ -19,7 +19,8 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
   const query = parsed.success ? parsed.data : {};
   const { rows, tags } = await getEvents(workspace, query);
   return <>
-    <PageHeading title="Events" description="Filings, policy decisions and market developments." />
+    <PageHeading title="Events" description="Filings, policy decisions and market developments."
+      aside={workspace.org.type !== "individual" && <Link href="/app/events/new" className={buttonVariants({ variant: "outline" })}>Create scenario</Link>} />
     <form className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3 xl:grid-cols-6">
       <label className="grid gap-1.5 text-xs font-medium sm:col-span-2 xl:col-span-2">Search titles<Input className="h-9" name="q" defaultValue={query.q} placeholder="Oil, RBI, HDFC Bank" maxLength={100} /></label>
       <label className="grid gap-1.5 text-xs font-medium">Event type<select name="type" className={selectStyle} defaultValue={query.type ?? ""}>
