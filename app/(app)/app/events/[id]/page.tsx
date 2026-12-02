@@ -14,6 +14,7 @@ import { ExposureBar } from "@/components/cards/exposure-bar";
 import { SourceChip } from "@/components/cards/source-chip";
 import { CopyButton } from "@/components/cards/copy-button";
 import { Button } from "@/components/ui/button";
+import { draftNotes } from "../../notes/actions";
 
 export const metadata = { title: "Event detail" };
 
@@ -82,7 +83,7 @@ export default async function EventDetail({ params, searchParams }: PageProps<"/
     </section>}
     {firm && affected.length > 0 && <section id="affected-clients" className="mt-5 rounded-lg border bg-card p-5 sm:p-6">
       <h2 className="font-serif text-2xl">Affected clients</h2>
-      <form method="get" action="/app/notes" className="mt-3">
+      <form action={draftNotes} className="mt-3">
         <input type="hidden" name="event" value={id} />
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="w-9"><span className="sr-only">Select</span></th><th scope="col" className="py-2">Client</th><th scope="col" className="text-right">Exposure</th></tr></thead>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bookmark, Check } from "lucide-react";
+import { ArrowRight, Bookmark, Check, FileText } from "lucide-react";
 import { DISCLAIMER } from "@/lib/compliance/disclaimer";
 import type { ImpactCardBody } from "@/lib/llm/schemas";
 import type { EngineEvent } from "@/lib/engine/types";
@@ -47,6 +47,7 @@ export function ImpactCard({ id, eventId, eventType, severity, body, pinned, see
         {body.sources.map((source, i) => <SourceChip key={i} name={source.name} url={source.url} publishedAt={source.published_at} />)}
         {!compact && <div className="no-print ms-auto flex flex-wrap gap-1">
           <CopyButton text={`${body.headline}\n\n${body.what_happened}\n\n${body.why_it_touches_you}\n\n${DISCLAIMER}`} />
+          {firm && <Link href={`/app/notes?event=${eventId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><FileText aria-hidden /> Draft client note</Link>}
           <Link href={firm ? `${url}#affected-clients` : url} className={buttonVariants({ variant: "ghost", size: "sm" })}>{firm ? "See clients" : "Open"} <ArrowRight aria-hidden /></Link>
         </div>}
       </div>
