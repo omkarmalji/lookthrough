@@ -1,0 +1,32 @@
+{
+  "rows": [
+    {
+      "name": "Sample Flexi Cap Growth",
+      "isin": "INF000000001",
+      "amfi": "100000",
+      "quantity": "22.25",
+      "value": "5050.25",
+      "avgCost": "210.50",
+      "asOf": "2025-03-31"
+    },
+    {
+      "name": "Sample Equity",
+      "isin": "INE000000002",
+      "amfi": null,
+      "quantity": "17",
+      "value": "11845",
+      "avgCost": null,
+      "asOf": "2025-03-31"
+    },
+    {
+      "name": "Sample Code Only Fund",
+      "isin": null,
+      "amfi": "100001",
+      "quantity": "8",
+      "value": "436.02",
+      "avgCost": "50",
+      "asOf": "2025-03-31"
+    }
+  ],
+  "reviewWarning": false
+}

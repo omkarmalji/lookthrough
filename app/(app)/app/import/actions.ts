@@ -14,6 +14,7 @@ import { generateStructured, models, llmAvailable } from "@/lib/llm/client";
 import { EXTRACT_SYSTEM, extractUserPrompt } from "@/lib/llm/prompts/extract";
 import { ConstituentExtraction } from "@/lib/llm/schemas";
 import { istDateString } from "@/lib/format/dates";
+import { casImportRows } from "@/lib/imports/cas";
 
 export async function reviewCsv(form: FormData): Promise<Review> {
   const { user, org } = await requireWorkspace();
@@ -31,11 +32,38 @@ export async function findInstruments(query: string) {
   return withUser(user.id, (tx) => searchInstrument(tx, org.id, query));
 }
 
+export async function reviewCas(form: FormData): Promise<Review> {
+  const { user, org } = await requireWorkspace();
+  const fail = (message: string): Review => ({ source: "CAS", rows: [], errors: [message] });
+  const file = form.get("pdf");
+  const password = form.get("password");
+  if (!(file instanceof File) || file.size < 5 || file.size > 5 * 1024 * 1024 || typeof password !== "string" || Buffer.byteLength(password) > 512) {
+    return fail("Choose an original CAS PDF under 5 MB and enter its password if required.");
+  }
+  let response: Response;
+  try {
+    const endpoint = new URL("/api/py/cas/parse", process.env.PY_SERVICE_URL || "http://127.0.0.1:8000");
+    response = await fetch(endpoint, {
+      method: "POST", body: file, cache: "no-store", signal: AbortSignal.timeout(25_000),
+      headers: { "Content-Type": "application/pdf", "X-CAS-Password": Buffer.from(password).toString("base64") },
+    });
+  } catch { return fail("CAS parser is offline. Start the local CAS service or import a CSV."); }
+  if (!response.ok) return fail("Could not open this statement. Check the password and use the original PDF from the issuer.");
+  const data = casImportRows(await response.json().catch(() => null));
+  if (!data?.rows.length) return fail("The statement did not contain any holdings with a quantity and valuation.");
+  const rows = await withUser(user.id, async (tx) => {
+    const mapped = await mapRows(tx, org.id, data.rows.flatMap((row) => row.keys.map((symbol) => ({ ...row, symbol }))));
+    const byKey = new Map(mapped.map((row) => [row.symbol, row.instrument]));
+    return data.rows.map(({ keys, ...row }) => ({ ...row, instrument: keys.map((key) => byKey.get(key)).find(Boolean) ?? null }));
+  });
+  return { source: "CAS", rows, errors: [], reviewWarning: data.reviewWarning };
+}
+
 export async function confirmImport(values: unknown) {
   const workspace = await requireWorkspace();
   const result = z.object({
     source: z.enum(brokers), rows: z.array(importRow.extend({ instrumentId: z.uuid() })).min(1).max(500),
-  }).safeParse(values);
+  }).refine((input) => input.rows.every((row) => !row.asOf || row.asOf <= istDateString())).safeParse(values);
   if (!result.success) return { ok: false, message: "Review the rows and match every instrument before confirming." };
   const saved = await writeHoldingsCsv(workspace, result.data.source, result.data.rows);
   if (!saved) return { ok: false, message: "Provide a client name for each row and select instruments visible to your workspace." };

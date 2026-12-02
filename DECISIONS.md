@@ -22,3 +22,4 @@ One line per decision: what was chosen, and why.
 - Job runs are recorded in Postgres with concurrency checks. Source failures are reported as partial runs and the remaining jobs continue.
 - NRI holding periods and long-term rates come from dated tax rules. Short-term estimates use an optional rate supplied by the user because it depends on their circumstances.
 - Admin disclosure uploads accept CSV and Excel, preview the mapped columns and replace only the selected fund and disclosure date on confirmation.
+- CAS PDFs go from an authenticated server action directly to a loopback Python service. The service returns holdings only and never persists a PDF or password.

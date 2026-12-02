@@ -37,20 +37,21 @@ export async function writeHoldingsCsv(scope: Scope, source: Broker, rows: (Impo
       const existing = peopleByName.get(key);
       const [person] = existing ? [existing] : await tx.insert(clients).values({ orgId, name: positions[0].client }).returning();
       const portfolioSource = source === "CAS" ? "cas" : "broker_csv";
+      const statementDate = source === "CAS" ? positions.flatMap((row) => row.asOf ? [row.asOf] : []).sort().at(-1) ?? today : today;
       const name = source === "CAS" ? "CAS statement" : `${source} holdings CSV`;
       const [old] = await tx.select({ id: portfolios.id }).from(portfolios).where(and(
         eq(portfolios.orgId, orgId), eq(portfolios.clientId, person.id), eq(portfolios.source, portfolioSource), eq(portfolios.name, name),
       )).limit(1);
       const [portfolio] = old ? [old] : await tx.insert(portfolios).values({
-        orgId, clientId: person.id, name, source: portfolioSource, asOf: today,
+        orgId, clientId: person.id, name, source: portfolioSource, asOf: statementDate,
       }).returning({ id: portfolios.id });
       if (old) {
-        await tx.update(portfolios).set({ asOf: today }).where(and(eq(portfolios.id, old.id), eq(portfolios.orgId, orgId)));
+        await tx.update(portfolios).set({ asOf: statementDate }).where(and(eq(portfolios.id, old.id), eq(portfolios.orgId, orgId)));
         await tx.delete(holdings).where(and(eq(holdings.portfolioId, old.id), eq(holdings.orgId, orgId)));
       }
       await tx.insert(holdings).values(positions.map((row) => ({
         orgId, portfolioId: portfolio.id, instrumentId: row.instrumentId, quantity: row.quantity, avgCost: row.avgCost,
-        valueInr: row.valueInr, asOf: today, acquiredOn: row.acquiredOn,
+        valueInr: row.valueInr, asOf: source === "CAS" ? row.asOf ?? statementDate : today, acquiredOn: row.acquiredOn,
       })));
     }
     return true;

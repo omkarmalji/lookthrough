@@ -9,6 +9,7 @@ export const importRow = z.object({
   avgCost: z.number().nonnegative().nullable(),
   valueInr: z.number().nonnegative(),
   acquiredOn: z.iso.date().nullable(),
+  asOf: z.iso.date().optional(),
 });
 
 export const brokers = ["Generic", "Zerodha", "Groww", "CAS"] as const;
@@ -16,7 +17,7 @@ export type Broker = typeof brokers[number];
 export type ImportRow = z.infer<typeof importRow>;
 export type InstrumentPick = { id: string; name: string; isin: string | null; nseSymbol: string | null };
 export type ReviewRow = ImportRow & { instrument: InstrumentPick | null };
-export type Review = { source: Broker; rows: ReviewRow[]; errors: string[] };
+export type Review = { source: Broker; rows: ReviewRow[]; errors: string[]; reviewWarning?: boolean };
 
 function header(key: string) {
   return key.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");

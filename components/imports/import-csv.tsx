@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, Search, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { confirmImport, findInstruments, reviewCsv } from "@/app/(app)/app/import/actions";
+import { confirmImport, findInstruments, reviewCas, reviewCsv } from "@/app/(app)/app/import/actions";
 import { formatInr, formatInrShort } from "@/lib/format/money";
 import { templateCsv, type InstrumentPick, type Review, type ReviewRow } from "@/lib/imports/csv";
 
@@ -54,9 +54,24 @@ export function ImportCsv({ firm, clients }: { firm: boolean; clients: { id: str
       <label className="grid gap-1 text-xs font-medium">Holdings file<Input type="file" name="file" accept=".csv,text/csv" required disabled={busy} /></label>
       <Button type="submit" disabled={busy}><Upload aria-hidden /> Review CSV</Button>
     </form>
+    <details className="mt-4 border-t pt-3" open={review?.source === "CAS" || undefined}>
+      <summary className="cursor-pointer text-sm font-medium text-brand">Import a CAS PDF</summary>
+      <form action={async (form) => {
+        setBusy(true);
+        setFeedback(undefined);
+        try { setReview(await reviewCas(form)); }
+        catch { setFeedback({ ok: false, message: "Could not review the statement. Try an original PDF under 5 MB." }); }
+        finally { setBusy(false); }
+      }} className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs font-medium">CAS PDF<Input type="file" name="pdf" accept=".pdf,application/pdf" required disabled={busy} /></label>
+        <label className="grid gap-1 text-xs font-medium">Statement password<Input type="password" name="password" autoComplete="off" maxLength={512} disabled={busy} /></label>
+        <Button type="submit" disabled={busy}>Review statement</Button>
+      </form>
+    </details>
     {review?.errors.length ? <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-negative" role="alert">{review.errors.slice(0, 10).map((error, i) => <li key={i}>{error}</li>)}</ul> : null}
     {!!review?.rows.length && <div className="mt-5 border-t pt-4">
       <h3 className="font-serif text-xl">{review.source} import review</h3>
+      {review.reviewWarning && <p className="mt-1 text-sm text-caution" role="status">Some positions may not reconcile. Compare quantities and values with the statement before importing.</p>}
       <p className="mt-1 text-sm text-muted-foreground">{review.rows.length} holdings · <span className="num" title={formatInr(total)}>{formatInrShort(total)}</span></p>
       {needsClient && <label className="mt-3 grid max-w-xs gap-1 text-sm font-medium">Client for rows without a name
         <Input maxLength={120} value={target} onChange={(event) => setTarget(event.target.value)} list="csv-client-names" />

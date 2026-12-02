@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "dev:all": "concurrently -n web,py \"next dev\" \"python -m uvicorn api.index:app --port 8000 --reload\"",
+    "dev:all": "concurrently -k -n web,py \"next dev\" \"pnpm dev:cas\"",
+    "dev:cas": "node scripts/start-cas.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
