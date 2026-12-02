@@ -11,3 +11,4 @@ One line per decision: what was chosen, and why.
 - Private instruments (an org's own PMS, AIF or unlisted entries) and firm-created manual events carry an owner org id so RLS keeps them inside that org; shared reference data stays readable by every signed-in user.
 - User-scoped reads go through `withUser()` (sets role `authenticated` and JWT claims in a transaction) so RLS applies to Drizzle queries; jobs and seed use the raw connection.
 - RLS is tested offline against PGlite with a stub `auth.uid()`, using the real migration files.
+- The guard exempts only exact supplied source titles inside quotes. It checks and audits both generated attempts and the text ultimately served by the fallback.

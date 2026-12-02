@@ -4,7 +4,7 @@ export const MatchedViaSchema = z.enum(["direct", "lookthrough", "factor"]);
 
 /** The full impact card. Numbers come from the engine; the LLM writes only the three narrative fields. */
 export const ImpactCardBody = z.object({
-  headline: z.string().max(120),
+  headline: z.string().max(90),
   what_happened: z.string(),
   why_it_touches_you: z.string(),
   touched_holdings: z.array(

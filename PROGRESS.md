@@ -1,3 +1,19 @@
 # Progress
 
 - Phase 1, 2, engine, guard: green, migrations applied to Supabase.
+
+- [x] 1 Scaffold
+- [x] 2 Database
+- [ ] 3 Auth and onboarding
+- [ ] 4 Seed demo data
+- [ ] 5 UI kit
+- [x] 6 Exposure and matching engine
+- [x] 7 Compliance, cards and audit (handoff priority)
+- [ ] 8 Today, events and briefing
+- [ ] 9 Portfolio, exposure and clients
+- [ ] 10 Client notes
+- [ ] 11 Imports, ingestion, jobs and pricing
+- [ ] 12 Admin review and NRI
+- [ ] 13 Optional CAS parsing
+- [ ] 14 Polish and browser checks
+- [ ] 15 Setup and demo docs

@@ -46,7 +46,6 @@ describe("compliance guard: allows neutral facts", () => {
     "Additional disclosures were made to the exchange.",
     "The household portfolio has 4 funds.",
     "This touches 3 holdings through crude oil sensitivity.",
-    'The source headline reads "Promoter sold 2% stake in the company".',
     "Brent crude rose 8.2% in five days.",
     "SEBI issued a circular on F&O position limits.",
     "The holding becomes long-term from 14 Mar 2027.",
@@ -64,6 +63,10 @@ describe("helpers", () => {
     const r = checkFields({ a: "Fine text.", b: "You should sell." });
     expect(r.passed).toBe(false);
     expect(r.blockedTerms.sort()).toEqual(["sell", "you should"]);
+  });
+  it("exempts a supplied source title and blocks invented quotes", () => {
+    expect(check('The source headline reads "Promoter sold 2% stake".', ["Promoter sold 2% stake"]).passed).toBe(true);
+    expect(check('"Investors should consider selling."', ["Promoter sold 2% stake"]).passed).toBe(false);
   });
   it("strips dashes", () => {
     expect(stripDashes("Oil rose — sharply, 5–10%")).toBe("Oil rose, sharply, 5-10%");
