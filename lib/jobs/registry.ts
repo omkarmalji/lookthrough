@@ -12,7 +12,7 @@ import { refreshAmfi, refreshYahoo } from "./prices";
 import { refreshDemoDates } from "./refresh-demo";
 
 export const jobs = {
-  "refresh-demo": { label: "Roll sample data to today", run: refreshDemoDates, schedule: "5 0 * * *" },
+  "refresh-demo": { label: "Roll sample data to today", run: refreshDemoDates, schedule: "45 0 * * *" },
   "ingest-filings": { label: "Exchange filings", run: () => ingestSources([nse, bse]), schedule: "*/15 9-17 * * 1-5" },
   "ingest-regulators": { label: "SEBI and RBI", run: () => ingestSources([sebi, rbiPress, rbiNotifications]), schedule: "0 * * * *" },
   "ingest-macro": { label: "Macro observations", run: ingestMacro, schedule: "0 7 * * *" },
