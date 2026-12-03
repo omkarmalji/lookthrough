@@ -20,6 +20,28 @@ const names = [
   "Ayaan Thomas", "Riya Sood", "Dhruv Chatterjee", "Kavya Fernandes", "Dev Anand",
 ];
 const countries = ["AE", "US", "GB", "SG"];
+/** Demo materiality threshold: high enough that broad factor touches do not flag every client. */
+const DEMO_THRESHOLD_PCT = 5;
+
+type Allocation = readonly (readonly [key: string, weight: number])[];
+/**
+ * Distinct client mandates so events split the book: a bank event lands on the
+ * financials-heavy clients, a pharma tariff on the healthcare ones, and so on.
+ */
+const archetypes: { name: string; country?: string; allocation: Allocation }[] = [
+  { name: "Financials heavy", allocation: [["HDFCBANK", 14], ["ICICIBANK", 12], ["banking", 20], ["KOTAKBANK", 7], ["BAJFINANCE", 7], ["SBIN", 6], ["index", 14], ["northstar", 12], ["unlisted-b", 3]] },
+  { name: "Technology and US revenue", country: "US", allocation: [["INFY", 13], ["TCS", 12], ["HCLTECH", 8], ["WIPRO", 4], ["tech", 22], ["flexi", 14], ["kestrel", 9], ["index", 10], ["unlisted-a", 4]] },
+  { name: "Healthcare", allocation: [["SUNPHARMA", 12], ["DRREDDY", 10], ["CIPLA", 8], ["DIVISLAB", 6], ["TORNTPHARM", 5], ["mid", 15], ["flexi", 18], ["balanced", 16], ["northstar", 8]] },
+  { name: "Energy, utilities and infrastructure", allocation: [["RELIANCE", 12], ["ONGC", 9], ["BPCL", 5], ["NTPC", 8], ["POWERGRID", 6], ["LT", 8], ["banyan", 16], ["balanced", 14], ["mid", 8], ["unlisted-b", 5]] },
+  { name: "Conservative funds", allocation: [["balanced", 34], ["index", 30], ["flexi", 24], ["banking", 8], ["HDFCBANK", 4]] },
+  { name: "Consumer and travel", allocation: [["INDIGO", 10], ["TITAN", 8], ["HINDUNILVR", 8], ["ITC", 8], ["ASIANPAINT", 8], ["MARUTI", 7], ["M&M", 6], ["flexi", 20], ["kestrel", 10], ["unlisted-a", 4]] },
+  { name: "Mid cap and manufacturing", allocation: [["mid", 24], ["banyan", 20], ["kestrel", 10], ["POLYCAB", 6], ["TATASTEEL", 6], ["JSWSTEEL", 6], ["HAL", 7], ["BEL", 5], ["unlisted-a", 5], ["index", 6]] },
+];
+/** The demo investor keeps a mixed book so look-through paths such as "HDFC Bank via Parag Parikh Flexi Cap Fund" appear. */
+const investorAllocation: Allocation = [
+  ["HDFCBANK", 10], ["flexi", 24], ["northstar", 12], ["INFY", 8], ["INDIGO", 6], ["RELIANCE", 7],
+  ["SUNPHARMA", 6], ["mid", 10], ["banking", 8], ["balanced", 5], ["unlisted-a", 4],
+];
 const firmId = demoId("org:firm");
 const investorId = demoId("org:investor");
 
@@ -35,27 +57,21 @@ async function ensureDemoUser(email: string, fullName: string, password: string)
 
 async function seedPortfolio(tx: Tx, reference: Awaited<ReturnType<typeof seedReference>>, today: string, orgId: string, name: string, i: number) {
   const clientId = demoId(`client:${orgId}:${i}`);
-  const countryCode = i % 5 < 2 && orgId === firmId ? countries[i % countries.length] : "IN";
-  await tx.insert(clients).values({
-    id: clientId, orgId, name, countryCode, residency: countryCode === "IN" ? "resident" : "nri",
-  }).onConflictDoNothing();
+  const archetype = archetypes[i % archetypes.length];
+  const firmClient = orgId === firmId;
+  const countryCode = !firmClient ? "IN" : archetype.country && i % 2 === 1 ? archetype.country : i % 5 < 2 ? countries[i % countries.length] : "IN";
+  const residency = countryCode === "IN" ? "resident" as const : "nri" as const;
+  await tx.insert(clients).values({ id: clientId, orgId, name, countryCode, residency })
+    .onConflictDoUpdate({ target: clients.id, set: { countryCode, residency } });
   const portfolioId = demoId(`portfolio:${clientId}`);
   await tx.insert(portfolios).values({
     id: portfolioId, orgId, clientId, name: samplePortfolioName, source: "manual", asOf: today,
   }).onConflictDoUpdate({ target: portfolios.id, set: { asOf: today } });
-  const base = [
-    ["HDFCBANK", 13], ["flexi", 24], ["INDIGO", 9], ["northstar", 12],
-    ["SUNPHARMA", 8], ["INFY", 8], ["RELIANCE", 7],
-  ] as const;
-  const rotation = [
-    ["index", "banyan", "unlisted-a"], ["banking", "mid", "unlisted-b"], ["tech", "kestrel", "unlisted-a"],
-    ["balanced", "index", "unlisted-b"], ["mid", "banyan", "unlisted-b"],
-  ][i % 5];
-  const allocation: (readonly [string, number])[] = [
-    ...base, [rotation[0], 8], [rotation[1], 7], [rotation[2], 4],
-  ];
+  const allocation = firmClient ? archetype.allocation : investorAllocation;
+  // Archetypes change the number of positions, so stale rows from an older seed are cleared first.
+  await tx.delete(holdings).where(eq(holdings.portfolioId, portfolioId));
   const total = orgId === investorId ? 8_750_000 : i === 0 ? 5_000_000 : i === 24 ? 120_000_000 : Math.round(5_000_000 + demoNumber(name) * 114_000_000);
-  const allocations = allocation.map(([key, weight]) => ({ key, weight: weight * (.65 + demoNumber(`${name}:${key}`) * .75) }));
+  const allocations = allocation.map(([key, weight]) => ({ key, weight: weight * (.75 + demoNumber(`${name}:${key}`) * .5) }));
   const sumWeights = allocations.reduce((sum, row) => sum + row.weight, 0);
   await tx.insert(holdings).values(allocations.map(({ key, weight }, j) => {
     const instrumentId = reference.idOf.get(key);
@@ -97,6 +113,7 @@ async function main() {
       { id: firmId, name: demoAccounts.firm.name, type: "pms", isDemo: true, sebiRegNo: "INP000000000 (demo)" },
       { id: investorId, name: demoAccounts.investor.name, type: "individual", isDemo: true },
     ]).onConflictDoNothing();
+    await tx.update(orgs).set({ materialityThresholdPct: DEMO_THRESHOLD_PCT }).where(eq(orgs.id, firmId));
     await tx.insert(profiles).values([
       { userId: firmUser, fullName: demoAccounts.firm.name },
       { userId: investorUser, fullName: demoAccounts.investor.name },
@@ -115,7 +132,7 @@ async function main() {
         id, type: sample.type, title: sample.title, summary: sample.summary, sourceName: "Sample scenario",
         publishedAt, severity: sample.severity, severityReason: "Sample classification",
         dedupeHash: `demo:${sample.key}`, status: "classified", raw: { demo: true },
-      }).onConflictDoUpdate({ target: events.id, set: { publishedAt } });
+      }).onConflictDoUpdate({ target: events.id, set: { publishedAt, title: sample.title, summary: sample.summary } });
       for (const symbol of sample.symbols ?? []) {
         const instrumentId = reference.idOf.get(symbol);
         if (instrumentId) await tx.insert(eventEntities).values({ eventId: id, instrumentId }).onConflictDoNothing();

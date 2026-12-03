@@ -11,6 +11,7 @@ import { formatDate, formatDateTime } from "@/lib/format/dates";
 import { formatInr, formatInrShort, formatPct, formatSignedPct } from "@/lib/format/money";
 import { PageHeading } from "@/components/page-heading";
 import { ExposureBar } from "@/components/cards/exposure-bar";
+import { SensitivitySplit } from "@/components/cards/impact-card";
 import { SourceChip } from "@/components/cards/source-chip";
 import { CopyButton } from "@/components/cards/copy-button";
 import { Button } from "@/components/ui/button";
@@ -45,8 +46,8 @@ export default async function EventDetail({ params, searchParams }: PageProps<"/
             <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2">Company and path</th><th scope="col" className="py-2 text-right">Exposure</th></tr></thead>
             <tbody className="divide-y">{body.touched_holdings.map((holding, i) => <tr key={i}>
               <td className="py-3 pr-3"><p className="font-medium">{holding.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{holding.via.map((path) => path === "Direct" ? "Direct" : `${holding.name} via ${path}`).join(" · ")}</p>
-                {holding.factor && <p className="mt-1 text-xs text-brand">{holding.factor}{holding.reviewed === false ? " (unreviewed)" : ""}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">{holding.via.map((path) => path === "Direct" ? "Held directly" : `via ${path}`).join(" · ")}</p>
+                {holding.factor && <p className="mt-1 text-xs text-brand">{holding.factor}{holding.direction && <span className="text-muted-foreground"> · {holding.direction} sensitivity</span>}{holding.reviewed === false ? <span className="text-muted-foreground"> · unreviewed tag</span> : ""}</p>}
               </td>
               <td className="py-3 text-right"><p className="num whitespace-nowrap" title={formatInr(holding.exposure_inr)}>{formatInrShort(holding.exposure_inr)}</p><p className="num text-xs text-muted-foreground">{formatPct(holding.exposure_pct)}</p></td>
             </tr>)}</tbody>
@@ -59,6 +60,7 @@ export default async function EventDetail({ params, searchParams }: PageProps<"/
           <p className="num mt-2 text-2xl" title={formatInr(body.total_exposure_inr)}>{formatInrShort(body.total_exposure_inr)}</p>
           <p className="num mt-1 text-sm text-muted-foreground">{formatPct(body.total_exposure_pct)} of {body.affected_clients === undefined ? "portfolio" : "firm assets"}</p>
           <ExposureBar className="mt-3" value={body.total_exposure_pct} />
+          {body.sensitivity && <SensitivitySplit sensitivity={body.sensitivity} total={body.total_exposure_inr} />}
         </section>}
         <section className="rounded-lg border bg-card p-5">
           <h2 className="font-serif text-xl">Sources</h2>
@@ -83,13 +85,15 @@ export default async function EventDetail({ params, searchParams }: PageProps<"/
     </section>}
     {firm && affected.length > 0 && <section id="affected-clients" className="mt-5 rounded-lg border bg-card p-5 sm:p-6">
       <h2 className="font-serif text-2xl">Affected clients</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{affected.filter(({ impact }) => impact.isMaterial).length} above the materiality threshold, {affected.filter(({ impact }) => !impact.isMaterial).length} touched below it. Change the threshold in settings.</p>
       <form action={draftNotes} className="mt-3">
         <input type="hidden" name="event" value={id} />
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="w-9"><span className="sr-only">Select</span></th><th scope="col" className="py-2">Client</th><th scope="col" className="text-right">Exposure</th></tr></thead>
           <tbody className="divide-y">{affected.map(({ impact, client, cardId }) => <tr key={client.id}>
             <td>{cardId && <input type="checkbox" name="client" value={client.id} aria-label={`Select ${client.name}`} className="accent-primary" />}</td>
-            <td className="py-2.5 pr-2">{cardId ? <Link className="text-brand hover:underline" href={`/app/events/${id}?client=${client.id}`}>{client.name}</Link> : client.name}</td>
+            <td className="py-2.5 pr-2">{cardId ? <Link className="text-brand hover:underline" href={`/app/events/${id}?client=${client.id}`}>{client.name}</Link> : client.name}
+              {!impact.isMaterial && <span className="ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Below threshold</span>}</td>
             <td className="num text-right" title={formatInr(impact.exposureInr)}>{formatInrShort(impact.exposureInr)} <span className="text-muted-foreground">{formatPct(impact.exposurePct)}</span></td>
           </tr>)}</tbody>
         </table>

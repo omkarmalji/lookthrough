@@ -43,15 +43,15 @@ export function matchEvent(
   const entitySet = new Set(event.entityInstrumentIds);
   const eventFactorIds = new Set(event.factors.map((f) => f.factorId));
   const touched = new Map<string, TouchedHolding>();
-  let entityHit = false;
+  let directHit = false;
 
   for (const line of lines) {
     const id = line.underlyingInstrumentId;
     if (!id) continue;
 
     if (entitySet.has(id)) {
-      entityHit = true;
       const via: MatchedVia = line.paths.includes(DIRECT) ? "direct" : "lookthrough";
+      if (via === "direct") directHit = true;
       touched.set(id, {
         instrumentId: id,
         name: line.name,
@@ -95,19 +95,23 @@ export function matchEvent(
     exposureInr,
     exposurePct,
     matchedVia,
-    isMaterial: isMaterial({ exposurePct, thresholdPct, eventType: event.type, severity: event.severity, entityHit }),
+    isMaterial: isMaterial({ exposurePct, thresholdPct, eventType: event.type, severity: event.severity, directHit }),
     touched: list,
   };
 }
 
-/** Material when exposure crosses the org threshold, or a filing names a held company with severity 2 or more. */
+/**
+ * Material when exposure crosses the org threshold, or a filing with severity 2 or more
+ * names a company the client holds directly. A company reached only through a fund
+ * must clear the threshold, so a 0.1% index fund slice does not flag every client.
+ */
 export function isMaterial(args: {
   exposurePct: number;
   thresholdPct: number;
   eventType: EngineEvent["type"];
   severity: number;
-  entityHit: boolean;
+  directHit: boolean;
 }): boolean {
   if (args.exposurePct >= args.thresholdPct) return true;
-  return args.eventType === "corporate_filing" && args.entityHit && args.severity >= 2;
+  return args.eventType === "corporate_filing" && args.directHit && args.severity >= 2;
 }

@@ -8,7 +8,7 @@ import { matchEvent, type MatchResult } from "@/lib/engine/matching";
 import type { EngineEvent, LookthroughLine } from "@/lib/engine/types";
 import { buildImpactCard } from "@/lib/llm/cards";
 import { hashInput, type AuditEntry } from "@/lib/llm/audit";
-import type { CardPromptInput } from "@/lib/llm/prompts/card";
+import { CARD_PROMPT_VERSION, type CardPromptInput } from "@/lib/llm/prompts/card";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { flags } from "@/lib/env";
 
@@ -99,7 +99,7 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
         };
         const previous = oldCards.get(key);
         // A fingerprint avoids repeated model calls while keeping changed exposure current.
-        const signature = hashInput([args.event.title, args.event.summary, args.event.publishedAt, scope, args.touched, args.analogues, args.factors]);
+        const signature = hashInput([CARD_PROMPT_VERSION, args.event.title, args.event.summary, args.event.publishedAt, scope, args.touched, args.analogues, args.factors]);
         if (previous && (previous.body as { match_signature?: string }).match_signature === signature) return;
         const card = await buildImpactCard({
           ...args, useLlm, audit: async (entry) => { audit.push(entry); },
@@ -111,7 +111,11 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
       // the firm-level card, then clients by exposure. Later ones may use templates.
       if (organization.type !== "individual" && matches.some(({ match }) => match.isMaterial) && totalValue(book) > 0) {
         const combined = matchEvent(event, book, portfolio.tags, portfolio.factorMap, threshold);
-        if (combined) await addCard(null, { kind: "org", affectedClients: matches.length, totalClients: clientLines.length }, combined, book);
+        const material = matches.filter(({ match }) => match.isMaterial).sort((a, b) => b.match.exposurePct - a.match.exposurePct);
+        const topClients = material.slice(0, 3).map(({ person, match }) => ({ name: person.name, exposure_pct: Math.round(match.exposurePct * 10) / 10 }));
+        if (combined) await addCard(null, {
+          kind: "org", affectedClients: material.length, totalClients: clientLines.length, touchedClients: matches.length, topClients,
+        }, combined, book);
       }
       for (const { person, lines, match } of [...matches].sort((a, b) => b.match.exposurePct - a.match.exposurePct)) {
         nextImpacts.push({

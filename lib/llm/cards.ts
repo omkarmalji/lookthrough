@@ -36,6 +36,8 @@ export async function buildImpactCard(input: {
     };
   });
   const factors = input.factors.map((factor) => ({ ...factor, name: stripDashes(factor.name) }));
+  const sensitivity = { positive: 0, negative: 0, mixed: 0, named: 0 };
+  for (const holding of touched) sensitivity[holding.direction ?? "named"] += holding.exposure_inr;
   const prompt: CardPromptInput = {
     event: input.event,
     scope: input.scope,
@@ -65,7 +67,11 @@ export async function buildImpactCard(input: {
     analogues: input.analogues.map((analogue) => ({ ...analogue, event_title: stripDashes(analogue.event_title) })),
     sources: [{ name: stripDashes(input.event.sourceName), url: input.event.sourceUrl, published_at: input.event.publishedAt }],
     disclaimer: DISCLAIMER,
-    ...(input.scope.kind === "org" && { affected_clients: input.scope.affectedClients, total_clients: input.scope.totalClients }),
+    sensitivity,
+    ...(input.scope.kind === "org" && {
+      affected_clients: input.scope.affectedClients, total_clients: input.scope.totalClients,
+      touched_clients: input.scope.touchedClients, top_clients: input.scope.topClients?.map((c) => ({ ...c, name: stripDashes(c.name) })),
+    }),
   });
   return {
     body, model: narrative.model, promptVersion: CARD_PROMPT_VERSION,

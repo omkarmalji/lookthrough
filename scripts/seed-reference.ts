@@ -75,13 +75,19 @@ export async function seedReference(tx: Tx, today: string) {
   })).parse(factorData);
   await tx.insert(factors).values(factorRows.map((row) => ({ ...row, id: demoId(`factor:${row.slug}`) }))).onConflictDoNothing();
   const factorMap = new Map((await tx.select().from(factors)).map((row) => [row.slug, row.id]));
-  await tx.insert(instrumentFactorExposures).values(tagData.flatMap(({ symbol, slug, direction, rationale }) => {
+  // Hand-written tags are reviewed by us, so they seed as approved. Model suggestions stay "suggested".
+  const tagRows = tagData.flatMap(({ symbol, slug, direction, rationale }) => {
     const instrumentId = idOf.get(symbol);
     const factorId = factorMap.get(slug);
     return instrumentId && factorId ? [{
-      instrumentId, factorId, direction: z.enum(["positive", "negative", "mixed"]).parse(direction), rationale,
+      instrumentId, factorId, direction: z.enum(["positive", "negative", "mixed"]).parse(direction), rationale, status: "approved" as const,
     }] : [];
-  })).onConflictDoNothing();
+  });
+  await tx.insert(instrumentFactorExposures).values(tagRows).onConflictDoNothing();
+  const instrumentIds = sql.join(tagRows.map((row) => sql`${row.instrumentId}::uuid`), sql`, `);
+  const factorIds = sql.join(tagRows.map((row) => sql`${row.factorId}::uuid`), sql`, `);
+  await tx.execute(sql`update ${instrumentFactorExposures} set status = 'approved'
+    where status = 'suggested' and (instrument_id, factor_id) in (select * from unnest(array[${instrumentIds}], array[${factorIds}]))`);
   for (const [key, base] of [["unlisted-a", 450], ["unlisted-b", 860]] as const) {
     for (const [index, price] of [base * .92, base, base * 1.13].entries()) {
       await tx.insert(unlistedQuotes).values({

@@ -52,3 +52,6 @@ __pycache__/
 .venv/
 *.pyc
 codex.log
+
+# local browser automation output
+.playwright-mcp/

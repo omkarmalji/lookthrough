@@ -169,7 +169,24 @@ describe("matching and materiality", () => {
     expect(r.matchedVia).toBe("lookthrough");
     expect(r.exposureInr).toBeCloseTo(300);
     expect(r.exposurePct).toBeCloseTo(15);
-    expect(r.isMaterial).toBe(true); // filing on a holding with severity 2
+    expect(r.isMaterial).toBe(false); // reached only through a fund, below the 50% threshold
+  });
+
+  it("treats a filing on a directly held company as material", () => {
+    const withDirect = lookThrough(
+      [{ holdingId: "h1", instrumentId: "hdfc", valueInr: 10 }, { holdingId: "h2", instrumentId: "ppfc", valueInr: 1000 }],
+      byParent,
+      instruments,
+    );
+    const r = matchEvent(
+      { id: "e1b", type: "corporate_filing", severity: 2, entityInstrumentIds: ["hdfc"], factors: [] },
+      withDirect,
+      tags,
+      factors,
+      50,
+    )!;
+    expect(r.matchedVia).toBe("direct");
+    expect(r.isMaterial).toBe(true);
   });
 
   it("matches through factors and sums each company once", () => {
@@ -194,10 +211,10 @@ describe("matching and materiality", () => {
   });
 
   it("materiality rules", () => {
-    expect(isMaterial({ exposurePct: 2, thresholdPct: 2, eventType: "news", severity: 1, entityHit: false })).toBe(true);
-    expect(isMaterial({ exposurePct: 1.9, thresholdPct: 2, eventType: "news", severity: 3, entityHit: true })).toBe(false);
-    expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 2, entityHit: true })).toBe(true);
-    expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 1, entityHit: true })).toBe(false);
+    expect(isMaterial({ exposurePct: 2, thresholdPct: 2, eventType: "news", severity: 1, directHit: false })).toBe(true);
+    expect(isMaterial({ exposurePct: 1.9, thresholdPct: 2, eventType: "news", severity: 3, directHit: true })).toBe(false);
+    expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 2, directHit: true })).toBe(true);
+    expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 1, directHit: true })).toBe(false);
   });
 });
 

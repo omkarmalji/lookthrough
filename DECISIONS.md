@@ -26,3 +26,8 @@ One line per decision: what was chosen, and why.
 - Calculated exposure, card bodies and workspace type are server-managed. Session roles may update card pins, seen status and saved note text.
 - Only seeded demo portfolios use synthetic closes. Imported positions retain their stated value if no real close is available.
 - LLM: added an OpenAI-compatible path (Groq free tier by default) beside Anthropic, because the demo needs a no-cost model. On a long 429 the model is paused and cards fall back to templates, and the firm card plus the most exposed clients are generated first.
+- Demo book: 25 clients now follow seven mandates (financials, technology, healthcare, energy, conservative funds, consumer, mid cap) instead of one shared core, so events split the book the way a real PMS book does.
+- Demo firm materiality threshold is 5% (the product default stays 2%), because factor matches through diversified funds touch most clients at small sizes.
+- A filing makes an impact material without crossing the threshold only when the client holds the named company directly. A company reached only through a fund must cross the threshold.
+- Firm cards count clients above the threshold (not every client touched), list the three most exposed, and split rupee exposure by each holding's tagged sensitivity (negative, positive, mixed). Sensitivity is a stated tag, not a forecast.
+- Hand-written factor tags seed as approved; model-suggested tags stay in the review queue.

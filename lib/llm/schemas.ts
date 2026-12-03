@@ -36,6 +36,11 @@ export const ImpactCardBody = z.object({
   /** Org-level cards (firm view): how many clients the event touches. */
   affected_clients: z.number().optional(),
   total_clients: z.number().optional(),
+  /** Org-level: clients touched at any size, and the most exposed material clients. */
+  touched_clients: z.number().optional(),
+  top_clients: z.array(z.object({ name: z.string(), exposure_pct: z.number() })).optional(),
+  /** Rupee exposure split by the tagged sensitivity of each holding to the moved factor. */
+  sensitivity: z.object({ positive: z.number(), negative: z.number(), mixed: z.number(), named: z.number() }).optional(),
 });
 export type ImpactCardBody = z.infer<typeof ImpactCardBody>;
 

@@ -36,7 +36,7 @@ export async function getToday({ user, org }: Scope) {
     const related = cardEventIds.length ? await tx.select().from(impacts).where(and(
       eq(impacts.orgId, org.id), inArray(impacts.eventId, cardEventIds),
     )) : [];
-    const affected = new Set(related.map((row) => row.clientId)).size;
+    const affected = new Set(related.filter((row) => row.isMaterial).map((row) => row.clientId)).size;
     const byInstrument = new Map<string, number>();
     for (const row of related) {
       if (!Array.isArray(row.details)) continue;

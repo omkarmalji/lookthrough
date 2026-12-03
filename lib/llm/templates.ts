@@ -15,7 +15,7 @@ export function templateCard(input: CardPromptInput) {
   const value = formatInrShort(input.totalExposureInr);
   const percent = formatPct(input.totalExposurePct);
   const exposure = input.scope.kind === "org"
-    ? `This event touches ${input.scope.affectedClients} of ${input.scope.totalClients} clients. Matched holdings account for ${value} (${percent} of firm assets).`
+    ? `${input.scope.affectedClients} of ${input.scope.totalClients} clients are above the materiality threshold. Matched holdings account for ${value} (${percent} of firm assets).`
     : `Matched holdings account for ${value} (${percent} of the portfolio).`;
   const lead = input.touched[0];
   const indirect = lead?.via.find((path) => path !== "Direct");
@@ -25,7 +25,7 @@ export function templateCard(input: CardPromptInput) {
   return {
     headline: title.length > 90 ? `${title.slice(0, 89).trimEnd()}…` : title,
     what_happened: summary || `Reported by ${source}. See the source for the original announcement.`,
-    why_it_touches_you: input.scope.kind === "client" && example ? `${exposure} ${example}` : exposure,
+    why_it_touches_you: example ? `${exposure} ${input.scope.kind === "org" && lead ? safeFact(`The largest is ${lead.name} at ${formatInrShort(lead.exposure_inr)} across the book.`, "") : example}` : exposure,
   };
 }
 

@@ -36,10 +36,14 @@ export function ImpactCard({ id, eventId, eventType, severity, body, pinned, see
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body.what_happened}</p>
     <div className="mt-4 border-t pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{firm ? `${body.affected_clients} of ${body.total_clients} clients touched` : "Portfolio exposure"}</span>
+        <span className="text-xs font-medium text-muted-foreground">{firm ? `${body.affected_clients} of ${body.total_clients} clients above threshold` : "Portfolio exposure"}</span>
         <span className="num text-sm font-semibold" title={formatInr(body.total_exposure_inr)}>{formatInrShort(body.total_exposure_inr)} <span className="ml-1 font-normal text-muted-foreground">{formatPct(body.total_exposure_pct)}</span></span>
       </div>
       <ExposureBar value={body.total_exposure_pct} className="mt-2" />
+      {firm && !!body.top_clients?.length && <p className="mt-2 text-xs text-muted-foreground">
+        Most exposed: {body.top_clients.map((client, i) => <span key={client.name}>{i > 0 && ", "}<span className="text-foreground">{client.name}</span> <span className="num">{formatPct(client.exposure_pct)}</span></span>)}
+      </p>}
+      {!compact && body.sensitivity && <SensitivitySplit sensitivity={body.sensitivity} total={body.total_exposure_inr} />}
     </div>
     {!compact && <p className="mt-3 text-sm leading-relaxed">{body.why_it_touches_you}</p>}
     <div className="mt-auto pt-4">
@@ -54,4 +58,27 @@ export function ImpactCard({ id, eventId, eventType, severity, body, pinned, see
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{body.disclaimer}</p>
     </div>
   </article>;
+}
+
+const SENSITIVITY_LABELS = [
+  ["negative", "Negative sensitivity", "bg-foreground/70"],
+  ["positive", "Positive sensitivity", "bg-brand"],
+  ["mixed", "Mixed", "bg-brand/45"],
+  ["named", "Named in event", "bg-brand/20"],
+] as const;
+
+/** Rupees split by each holding's tagged sensitivity to the moved factor. A fact about tags, not an outcome. */
+export function SensitivitySplit({ sensitivity, total }: { sensitivity: NonNullable<ImpactCardBody["sensitivity"]>; total: number }) {
+  const parts = SENSITIVITY_LABELS.filter(([key]) => sensitivity[key] > 0);
+  if (total <= 0 || parts.length < 2 && parts[0]?.[0] === "named") return null;
+  return <div className="mt-3">
+    <div className="flex h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={parts.map(([key, label]) => `${label} ${formatInrShort(sensitivity[key])}`).join(", ")}>
+      {parts.map(([key, , color]) => <span key={key} className={color} style={{ width: `${(sensitivity[key] / total) * 100}%` }} />)}
+    </div>
+    <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+      {parts.map(([key, label, color]) => <li key={key} className="flex items-center gap-1">
+        <span className={cn("size-1.5 rounded-full", color)} aria-hidden />{label} <span className="num text-foreground" title={formatInr(sensitivity[key])}>{formatInrShort(sensitivity[key])}</span>
+      </li>)}
+    </ul>
+  </div>;
 }
