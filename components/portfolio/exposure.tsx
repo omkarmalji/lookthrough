@@ -3,6 +3,7 @@ import { ExposureBar } from "@/components/cards/exposure-bar";
 import { EmptyState } from "@/components/page-heading";
 import { buttonVariants } from "@/components/ui/button";
 import { ExposureTreemap } from "@/components/charts/exposure-treemap";
+import { LookthroughFlow, type FlowLink } from "@/components/charts/lookthrough-flow";
 import type { ExposureSummary } from "@/lib/engine/exposure";
 import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
 import { stripDashes } from "@/lib/compliance/guard";
@@ -14,6 +15,7 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
     children: sector.key === "Unmapped" ? summary.unmapped.map((item) => ({ name: item.name, size: item.valueInr }))
       : summary.companies.filter((item) => (item.sector ?? "Other") === sector.key).map((item) => ({ name: item.name, size: item.valueInr })),
   }));
+  const flow = lookthroughLinks(summary);
   return <div className="grid gap-5 xl:grid-cols-2">
     <section aria-labelledby="sector-exposure" className="min-w-0 rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -34,6 +36,13 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
         </table>
       </details>
     </section>
+    {flow.holdings.length > 1 && <section aria-labelledby="lookthrough-flow" className="min-w-0 rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="lookthrough-flow" className="font-serif text-2xl">Look-through flow</h2>
+        <p className="text-xs text-muted-foreground">What is held on the left, the companies it adds up to on the right. Hover to trace a path.</p>
+      </div>
+      <div className="overflow-x-auto"><div className="min-w-[760px]"><LookthroughFlow links={flow.links} total={summary.totalInr} holdings={flow.holdings} /></div></div>
+    </section>}
     <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
       <h2 className="font-serif text-2xl">Factor exposure</h2>
       <p className="mb-2 mt-1 text-sm text-muted-foreground">Share of the portfolio in companies tagged as sensitive to each factor, split by the direction of that sensitivity.</p>
@@ -63,4 +72,29 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
       <ul className="mt-3 divide-y">{summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><Link href={`/app/import?parent=${item.parentId}#manual`} className="text-brand hover:underline">{stripDashes(item.name)}</Link><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
     </section>}
   </div>;
+}
+
+const TOP_COMPANIES = 12;
+
+/** Links from each holding (direct shares, funds, PMS, AIF) to its top underlying companies. */
+function lookthroughLinks(summary: ExposureSummary): { links: FlowLink[]; holdings: string[] } {
+  const holdingName = (via: string) => via === "Direct" ? "Direct shares" : stripDashes(via);
+  const top = summary.companies.slice(0, TOP_COMPANIES);
+  const sums = new Map<string, number>();
+  const add = (source: string, target: string, value: number) => {
+    if (value <= 0) return;
+    const key = JSON.stringify([source, target]);
+    sums.set(key, (sums.get(key) ?? 0) + value);
+  };
+  for (const [i, company] of summary.companies.entries()) {
+    for (const source of company.sources) add(holdingName(source.via), i < TOP_COMPANIES ? stripDashes(company.name) : "Other companies", source.valueInr);
+  }
+  for (const item of summary.unmapped) add(holdingName(item.name.replace(/^Unmapped \((.+)\)$/, "$1")), "Not disclosed", item.valueInr);
+  const links = [...sums].map(([key, value]) => {
+    const [source, target] = JSON.parse(key) as [string, string];
+    return { source, target, value };
+  });
+  const companyNames = new Set([...top.map((company) => stripDashes(company.name)), "Other companies", "Not disclosed"]);
+  const holdings = [...new Set(links.map((link) => link.source))].filter((name) => !companyNames.has(name));
+  return { links: links.filter((link) => !companyNames.has(link.source)), holdings };
 }
