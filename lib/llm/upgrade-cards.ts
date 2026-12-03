@@ -23,7 +23,7 @@ export async function upgradeCardNarratives(orgId: string | null, limit: number,
     .leftJoin(clients, eq(clients.id, impactCards.clientId))
     .where(and(orgId ? eq(impactCards.orgId, orgId) : undefined, eq(impactCards.model, "template")))
     .orderBy(
-      preferEventId ? sql`${impactCards.eventId} <> ${preferEventId}` : sql`false`,
+      ...(preferEventId ? [sql`${impactCards.eventId} <> ${preferEventId}`] : []),
       sql`${impactCards.clientId} is not null`, desc(events.publishedAt), desc(sql`(${impactCards.body}->>'total_exposure_pct')::float`))
     .limit(limit);
 
