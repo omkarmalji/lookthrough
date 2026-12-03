@@ -107,16 +107,18 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
         nextCards.push({ ...card, clientId, eventId: row.id, orgId, body: { ...card.body, match_signature: signature } });
       }
 
-      for (const { person, lines, match } of matches) {
+      // Free LLM tiers cap tokens per minute, so the most visible cards go first:
+      // the firm-level card, then clients by exposure. Later ones may use templates.
+      if (organization.type !== "individual" && matches.some(({ match }) => match.isMaterial) && totalValue(book) > 0) {
+        const combined = matchEvent(event, book, portfolio.tags, portfolio.factorMap, threshold);
+        if (combined) await addCard(null, { kind: "org", affectedClients: matches.length, totalClients: clientLines.length }, combined, book);
+      }
+      for (const { person, lines, match } of [...matches].sort((a, b) => b.match.exposurePct - a.match.exposurePct)) {
         nextImpacts.push({
           orgId, eventId: row.id, clientId: person.id, exposureInr: match.exposureInr,
           exposurePct: match.exposurePct, matchedVia: match.matchedVia, isMaterial: match.isMaterial, details: match.touched,
         });
         if (match.isMaterial) await addCard(person.id, { kind: "client", clientName: person.name }, match, lines);
-      }
-      if (organization.type !== "individual" && matches.some(({ match }) => match.isMaterial) && totalValue(book) > 0) {
-        const combined = matchEvent(event, book, portfolio.tags, portfolio.factorMap, threshold);
-        if (combined) await addCard(null, { kind: "org", affectedClients: matches.length, totalClients: clientLines.length }, combined, book);
       }
     }
 

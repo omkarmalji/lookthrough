@@ -25,3 +25,4 @@ One line per decision: what was chosen, and why.
 - CAS PDFs go from an authenticated server action directly to a loopback Python service. The service returns holdings only and never persists a PDF or password.
 - Calculated exposure, card bodies and workspace type are server-managed. Session roles may update card pins, seen status and saved note text.
 - Only seeded demo portfolios use synthetic closes. Imported positions retain their stated value if no real close is available.
+- LLM: added an OpenAI-compatible path (Groq free tier by default) beside Anthropic, because the demo needs a no-cost model. On a long 429 the model is paused and cards fall back to templates, and the firm card plus the most exposed clients are generated first.

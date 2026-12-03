@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db/client";
 import { events, eventEntities, eventFactors, factors, instruments } from "@/lib/db/schema";
 import { applyClassifierSeverity, ruleSeverity } from "@/lib/engine/severity";
 import { keywordFactors } from "@/lib/ingestion/keyword-rules";
-import { generateStructured, models } from "@/lib/llm/client";
+import { generateStructured, llmAvailable, models } from "@/lib/llm/client";
 import { classifySystemPrompt, classifyUserPrompt } from "@/lib/llm/prompts/classify";
 import { EventClassification } from "@/lib/llm/schemas";
 import { safeFact } from "@/lib/llm/templates";
@@ -68,7 +68,7 @@ export async function classifyEvents() {
 }
 
 export async function suggestTags(all = false) {
-  if (!process.env.ANTHROPIC_API_KEY) return { skipped: 1, suggested: 0 };
+  if (!llmAvailable()) return { skipped: 1, suggested: 0 };
   const [{ instrumentFactorExposures, holdings }, { tagSystemPrompt, tagUserPrompt }, { TagSuggestion }] = await Promise.all([
     import("@/lib/db/schema"), import("@/lib/llm/prompts/tag"), import("@/lib/llm/schemas"),
   ]);

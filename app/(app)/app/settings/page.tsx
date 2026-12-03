@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { requireWorkspace } from "@/lib/auth/session";
 import { withUser } from "@/lib/db/client";
 import { clients } from "@/lib/db/schema";
-import { flags } from "@/lib/env";
+import { flags, llmLabel } from "@/lib/env";
 import { PageHeading } from "@/components/page-heading";
 import { Input } from "@/components/ui/input";
 import { SettingsForm } from "@/components/settings/settings-form";
@@ -15,7 +15,7 @@ export default async function Settings() {
   const sources = [
     ["NSE, RBI and SEBI feeds", "Enabled"], ["GDELT headlines", "Enabled"], ["AMFI daily NAVs", "Enabled"],
     ["BSE announcements", flags.bseEnabled() ? "Enabled" : "Disabled"], ["FRED", flags.hasFred() ? "Connected" : "Not connected"],
-    ["Anthropic", flags.hasLlm() ? "Connected" : "Templates and keyword rules"], ["Yahoo Finance", flags.unlicensedPrices() ? "Prototype prices enabled" : "Disabled"],
+    ["AI model", flags.hasLlm() ? `Connected (${llmLabel()})` : "Templates and keyword rules"], ["Yahoo Finance", flags.unlicensedPrices() ? "Prototype prices enabled" : "Disabled"],
   ];
   return <>
     <PageHeading title="Settings" description="Profile, workspace preferences and data sources." />

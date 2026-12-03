@@ -23,12 +23,12 @@ The shared demo accounts contain sample data. Use separate workspace credentials
 | `DATABASE_URL`, `DATABASE_URL_SESSION` | Application transaction pooler and migration session pooler |
 | `DEMO_MODE`, `DEMO_PASSWORD`, `DEMO_ADMIN_PASSWORD` | Demo buttons and demo account credentials |
 | `JOBS_SECRET` | Optional bearer token for the jobs API. Use a random token to enable API calls |
-| `ANTHROPIC_API_KEY`, `LLM_MODEL_WRITE`, `LLM_MODEL_FAST` | Optional narration, classifying, tag suggestions and factsheet extraction |
+| `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_WRITE`, `LLM_MODEL_FAST` | Optional narration, classifying, tag suggestions and factsheet extraction. Defaults target the Groq free tier (`openai/gpt-oss-120b` and `openai/gpt-oss-20b`). Set `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` to use Claude instead |
 | `FRED_API_KEY` | Optional macro data source |
 | `ENABLE_BSE_SOURCE`, `ALLOW_UNLICENSED_PRICES` | Optional BSE announcements and Yahoo Finance prototype closes |
 | `PY_SERVICE_URL` | Local CAS service, default `http://127.0.0.1:8000` |
 
-Without Anthropic, cards and notes use neutral templates, classification uses keyword rules, and constituents can be entered manually. Without FRED, the job is skipped. Other sources and the demo keep running.
+Without an LLM key, cards and notes use neutral templates, classification uses keyword rules, and constituents can be entered manually. Without FRED, the job is skipped. Other sources and the demo keep running. On the Groq free tier (about 8,000 tokens per minute per model) a large Run all writes the firm card and the most exposed clients with the model first; once the rate limit is hit, the rest use templates until the window resets.
 
 ## Five-minute demo
 
