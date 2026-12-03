@@ -15,8 +15,11 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
       : summary.companies.filter((item) => (item.sector ?? "Other") === sector.key).map((item) => ({ name: item.name, size: item.valueInr })),
   }));
   return <div className="grid gap-5 xl:grid-cols-2">
-    <section aria-labelledby="sector-exposure" className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id="sector-exposure" className="mb-3 font-serif text-2xl">Sector and company exposure</h2>
+    <section aria-labelledby="sector-exposure" className="min-w-0 rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="sector-exposure" className="font-serif text-2xl">Sector and company exposure</h2>
+        <p className="text-xs text-muted-foreground">Look-through value. Select a sector to zoom in.</p>
+      </div>
       <ExposureTreemap data={tree} />
       <details className="mt-3 border-t pt-3 text-sm">
         <summary className="cursor-pointer font-medium text-brand">View sector and company data</summary>
@@ -31,9 +34,10 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
         </table>
       </details>
     </section>
-    <section className="rounded-lg border bg-card p-4 sm:p-5">
-      <h2 className="mb-3 font-serif text-2xl">Factor exposure</h2>
-      {summary.factors.length ? <ul className="divide-y">{summary.factors.map((factor) => <li key={factor.factorId} className="py-2.5">
+    <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <h2 className="font-serif text-2xl">Factor exposure</h2>
+      <p className="mb-2 mt-1 text-sm text-muted-foreground">Share of the portfolio in companies tagged as sensitive to each factor, split by the direction of that sensitivity.</p>
+      {summary.factors.length ? <ul className="grid gap-x-10 md:grid-cols-2">{summary.factors.map((factor) => <li key={factor.factorId} className="border-b py-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span>{stripDashes(factor.name)} {factor.unreviewedInr > 0 && <span className="text-xs text-caution">Unreviewed</span>}</span>
           <span className="num whitespace-nowrap" title={formatInr(factor.totalInr)}>{formatInrShort(factor.totalInr)} · {formatPct(factor.totalPct)}</span>
         </div>
