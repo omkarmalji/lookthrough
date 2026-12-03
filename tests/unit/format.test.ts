@@ -39,3 +39,15 @@ describe("dates in IST", () => {
     expect(formatRelativeDay("2026-11-29T10:00:00Z", now)).toBe("3 days ago");
   });
 });
+
+describe("note markdown", () => {
+  it("renders bold, bullets and headings without raw markers", async () => {
+    const { parseNote, noteSections } = await import("@/lib/format/note-markdown");
+    const md = "Hi Riya,\n\n**Portfolio impact**\n- InterGlobe Aviation: ₹1.21 Cr\n- Reliance: ₹88.5 L\n\n## Next\nThanks";
+    const blocks = parseNote(md);
+    expect(blocks.map((b) => b.kind)).toEqual(["paragraph", "paragraph", "list", "heading", "paragraph"]);
+    expect(blocks[1]).toEqual({ kind: "paragraph", lines: [[{ text: "Portfolio impact", bold: true }]] });
+    expect(noteSections(md).flatMap((s) => s.lines).join("\n")).not.toMatch(/\*\*|^- |##/m);
+    expect(noteSections(md)[2].lines[0]).toBe("• InterGlobe Aviation: ₹1.21 Cr");
+  });
+});

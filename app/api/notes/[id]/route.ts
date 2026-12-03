@@ -4,6 +4,7 @@ import { getNote } from "@/lib/db/queries/notes";
 import { DISCLAIMER, firmFooter } from "@/lib/compliance/disclaimer";
 import { formatDate } from "@/lib/format/dates";
 import { documentResponse } from "@/lib/pdf/document";
+import { noteSections } from "@/lib/format/note-markdown";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/notes/[id]">) {
   const scope = await requireFirm();
@@ -13,7 +14,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/note
   return documentResponse({
     file: `lookthrough-client-note-${id.slice(0, 8)}.pdf`,
     title: item.event?.title ?? "Client update", date: formatDate(item.note.updatedAt),
-    sections: item.note.bodyMd.split(/\n\s*\n/).map((paragraph) => ({ lines: paragraph.split("\n") })),
+    sections: noteSections(item.note.bodyMd),
     footer: [firmFooter(scope.org.name, scope.org.sebiRegNo), DISCLAIMER],
   });
 }

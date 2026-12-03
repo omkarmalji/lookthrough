@@ -29,7 +29,7 @@ export function NriPosition({ holding, rule, today, unlisted }: {
 
   return <div className="min-w-40">
     <p>{holding.nriRoute === "non_repatriable" ? "Non-repatriable" : holding.nriRoute === "repatriable" ? "Repatriable" : "Unspecified"}{holding.fundingAccount && ` · ${holding.fundingAccount}`}</p>
-    {clock && <><p className="mt-1">{formatNumber(clock.daysHeld)} days held</p><p>Long-term from {formatDate(clock.longTermFrom)}</p></>}
+    {clock && <><p className="mt-1">{formatNumber(clock.daysHeld)} days held</p><p>{clock.isLongTerm ? "Long-term since" : "Long-term from"} {formatDate(clock.longTermFrom)}</p></>}
     <details className="mt-1"><summary className="cursor-pointer text-brand">Edit route and account</summary>
       <form className="mt-2 grid gap-2" action={async (form) => {
         try { setMessage((await saveHoldingRoute(form)).message); } catch { setMessage("Could not save the route."); }

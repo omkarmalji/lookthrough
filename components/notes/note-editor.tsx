@@ -9,6 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { DISCLAIMER } from "@/lib/compliance/disclaimer";
 import { stripDashes } from "@/lib/compliance/guard";
 import { saveNote } from "@/app/(app)/app/notes/actions";
+import { parseNote, type Inline } from "@/lib/format/note-markdown";
+
+function Inlines({ parts }: { parts: Inline[] }) {
+  return <>{parts.map((part, i) => part.bold ? <strong key={i} className="font-semibold">{part.text}</strong> : <span key={i}>{part.text}</span>)}</>;
+}
 
 export function NoteEditor({ id, body, status, footer }: { id: string; body: string; status: "draft" | "final"; footer: string }) {
   const [text, setText] = useState(body);
@@ -58,12 +63,11 @@ export function NoteEditor({ id, body, status, footer }: { id: string; body: str
           </div>
         </div>
         <div className="mt-5 break-words text-sm leading-relaxed">
-          {normalized.split(/\n\s*\n/).map((paragraph, i) => {
-            const lines = paragraph.split("\n");
-            return lines.every((line) => /^[-*]\s+/.test(line))
-              ? <ul key={i} className="mb-3 list-disc pl-5">{lines.map((line, j) => <li key={j}>{line.replace(/^[-*]\s+/, "")}</li>)}</ul>
-              : <p key={i} className="mb-3 whitespace-pre-wrap">{paragraph}</p>;
-          })}
+          {parseNote(normalized).map((block, i) => block.kind === "heading"
+            ? <p key={i} className="mb-2 mt-4 font-serif text-lg"><Inlines parts={block.text} /></p>
+            : block.kind === "list"
+              ? <ul key={i} className="mb-3 list-disc space-y-1 pl-5">{block.items.map((item, j) => <li key={j}><Inlines parts={item} /></li>)}</ul>
+              : <p key={i} className="mb-3">{block.lines.map((line, j) => <span key={j}>{j > 0 && <br />}<Inlines parts={line} /></span>)}</p>)}
         </div>
         <footer className="mt-5 border-t pt-3 text-xs text-muted-foreground">
           {footer && <p className="mb-2 font-medium">{footer}</p>}<p>{DISCLAIMER}</p>
