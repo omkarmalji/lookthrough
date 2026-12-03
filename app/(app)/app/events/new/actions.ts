@@ -7,6 +7,12 @@ import { requireAdmin, requireFirm } from "@/lib/auth/session";
 import { saveManualEvent } from "@/lib/db/queries/manual-events";
 import { matchWorkspace } from "@/lib/jobs/match-events";
 import { upgradeCardNarratives } from "@/lib/llm/upgrade-cards";
+import { getDb } from "@/lib/db/client";
+import { factors } from "@/lib/db/schema";
+import { generateStructured, llmAvailable, models } from "@/lib/llm/client";
+import { classifySystemPrompt, classifyUserPrompt } from "@/lib/llm/prompts/classify";
+import { EventClassification } from "@/lib/llm/schemas";
+import { safeFact } from "@/lib/llm/templates";
 
 export async function createScenario(scope: "admin" | "firm", form: FormData) {
   if (scope !== "admin" && scope !== "firm") return { ok: false, message: "Invalid event scope." };
@@ -39,4 +45,38 @@ export async function createScenario(scope: "admin" | "firm", form: FormData) {
   }
   revalidatePath("/app", "layout");
   return { ok: true, id, message: orgId ? "Scenario added. Impact cards are ready; AI summaries follow within a minute." : "Scenario added. Run Match and refresh cards or Run all from Admin." };
+}
+
+/**
+ * Reads a plain-English scenario and proposes factors, direction, severity and
+ * named companies for the form. The user reviews every field before saving.
+ */
+export async function suggestScenario(scope: "admin" | "firm", title: string, summary: string) {
+  if (scope === "admin") await requireAdmin();
+  else await requireFirm();
+  const input = z.object({ title: z.string().trim().min(4).max(200), summary: z.string().trim().max(1000) }).safeParse({ title, summary });
+  if (!input.success) return { ok: false as const, message: "Write a short title first." };
+  if (!llmAvailable()) return { ok: false as const, message: "AI is not connected. Choose factors below." };
+  try {
+    const factorList = await getDb().select().from(factors);
+    const known = new Set(factorList.map((factor) => factor.slug));
+    const ask = () => generateStructured({
+      model: models.fast(), schema: EventClassification, maxTokens: 1200,
+      system: classifySystemPrompt(factorList),
+      user: classifyUserPrompt({ title: input.data.title, summary: input.data.summary || null, sourceName: "Scenario", type: "manual" }),
+    });
+    let result = await ask();
+    // The fast model occasionally returns an empty reading; one retry is cheap.
+    if (result && !result.factors.some((factor) => known.has(factor.slug)) && !result.entities.length) result = await ask();
+    if (!result) return { ok: false as const, message: "AI is not connected. Choose factors below." };
+    return {
+      ok: true as const,
+      factors: result.factors.filter((factor) => known.has(factor.slug)).slice(0, 4),
+      severity: Math.max(1, Math.min(3, Math.round(result.severity))),
+      entities: result.entities.slice(0, 5),
+      reason: safeFact(result.reason, ""),
+    };
+  } catch {
+    return { ok: false as const, message: "AI could not read this scenario. Choose factors below." };
+  }
 }
