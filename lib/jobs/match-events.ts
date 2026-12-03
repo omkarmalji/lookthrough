@@ -7,12 +7,29 @@ import { totalValue } from "@/lib/engine/lookthrough";
 import { matchEvent, type MatchResult } from "@/lib/engine/matching";
 import type { EngineEvent, LookthroughLine } from "@/lib/engine/types";
 import { buildImpactCard } from "@/lib/llm/cards";
+import { upgradeCardNarratives } from "@/lib/llm/upgrade-cards";
 import { hashInput, type AuditEntry } from "@/lib/llm/audit";
 import { CARD_PROMPT_VERSION, type CardPromptInput } from "@/lib/llm/prompts/card";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { flags } from "@/lib/env";
 
-export async function matchWorkspace(orgId: string, useLlm = true) {
+/** How many cards a scheduled match rewrites with the model per workspace. */
+export const NARRATE_LIMIT = 12;
+
+/**
+ * Recomputes impacts and cards for one workspace. Cards are written with
+ * templates inside the transaction; model narratives run after commit so a
+ * slow or rate-limited model never holds a database connection or lock.
+ * `narrate`: false skips the model, true uses NARRATE_LIMIT, a number sets the limit.
+ */
+export async function matchWorkspace(orgId: string, narrate: boolean | number = true) {
+  const result = await computeWorkspace(orgId);
+  const limit = narrate === true ? NARRATE_LIMIT : narrate === false ? 0 : narrate;
+  const narrated = limit > 0 ? await upgradeCardNarratives(orgId, limit) : null;
+  return { ...result, narrated: narrated?.upgraded ?? 0 };
+}
+
+async function computeWorkspace(orgId: string) {
   const db = getDb();
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 1))`);
@@ -102,13 +119,11 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
         const signature = hashInput([CARD_PROMPT_VERSION, args.event.title, args.event.summary, args.event.publishedAt, scope, args.touched, args.analogues, args.factors]);
         if (previous && (previous.body as { match_signature?: string }).match_signature === signature) return;
         const card = await buildImpactCard({
-          ...args, useLlm, audit: async (entry) => { audit.push(entry); },
+          ...args, useLlm: false, audit: async (entry) => { audit.push(entry); },
         });
         nextCards.push({ ...card, clientId, eventId: row.id, orgId, body: { ...card.body, match_signature: signature } });
       }
 
-      // Free LLM tiers cap tokens per minute, so the most visible cards go first:
-      // the firm-level card, then clients by exposure. Later ones may use templates.
       if (organization.type !== "individual" && matches.some(({ match }) => match.isMaterial) && totalValue(book) > 0) {
         const combined = matchEvent(event, book, portfolio.tags, portfolio.factorMap, threshold);
         const material = matches.filter(({ match }) => match.isMaterial).sort((a, b) => b.match.exposurePct - a.match.exposurePct);
@@ -161,11 +176,12 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
 export async function matchEvents() {
   const db = getDb();
   const workspaces = await db.select({ id: orgs.id }).from(orgs);
-  const counts = { impacts: 0, cards: 0 };
+  const counts = { impacts: 0, cards: 0, narrated: 0 };
   for (const { id } of workspaces) {
     const result = await matchWorkspace(id);
     counts.impacts += result.impacts;
     counts.cards += result.cards;
+    counts.narrated += result.narrated;
   }
   await db.update(events).set({ status: "matched" }).where(eq(events.status, "classified"));
   return counts;

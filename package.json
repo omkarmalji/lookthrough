@@ -19,7 +19,8 @@
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
     "tag:universe": "tsx scripts/tag-universe.ts",
     "jobs:watch": "tsx scripts/jobs-watch.ts",
-    "jobs:run": "tsx scripts/run-job.ts"
+    "jobs:run": "tsx scripts/run-job.ts",
+    "cards:narrate": "tsx scripts/narrate-cards.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
