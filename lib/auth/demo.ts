@@ -5,3 +5,7 @@ export const demoAccounts = {
 } as const;
 
 export const samplePortfolioName = "Sample consolidated portfolio";
+
+export function publicDemoEnabled() {
+  return process.env.DEMO_MODE === "true" && process.env.PUBLIC_DEMO_ENTRY === "true";
+}

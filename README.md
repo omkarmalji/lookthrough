@@ -22,6 +22,7 @@ The shared demo accounts contain sample data. Use separate workspace credentials
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Authentication and demo account provisioning |
 | `DATABASE_URL`, `DATABASE_URL_SESSION` | Application transaction pooler and migration session pooler |
 | `DEMO_MODE`, `DEMO_PASSWORD`, `DEMO_ADMIN_PASSWORD` | Demo buttons and demo account credentials |
+| `PUBLIC_DEMO_ENTRY` | With demo mode enabled, lets visitors open the shared sample workspace without signing in |
 | `JOBS_SECRET` | Optional bearer token for the jobs API. Use a random token to enable API calls |
 | `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_WRITE`, `LLM_MODEL_FAST` | Optional narration, classifying, tag suggestions and factsheet extraction. Defaults target the Groq free tier (`openai/gpt-oss-120b` and `openai/gpt-oss-20b`). Set `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` to use Claude instead |
 | `FRED_API_KEY` | Optional macro data source |
@@ -52,7 +53,7 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 - Live ingestion covers NSE and SEBI RSS, RBI releases and notifications, optional BSE and FRED, GDELT headlines and AMFI NAVs. GDELT keeps headline metadata and any returned snippet. Source availability is shown in job history. [NSE feeds](https://www.nseindia.in/static/rss-feed), [SEBI feed](https://www.sebi.gov.in/rss.html), [RBI feeds](https://rbi.org.in/Scripts/rss.aspx), [FRED API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html), [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/), [AMFI NAVs](https://www.amfiindia.com/net-asset-value)
 - Yahoo closes are opt-in for the prototype and must be replaced with a licensed source before a public launch. EOD valuation uses available closes or statement values. Unlisted shares show a range with source and date.
 - NRI estimates are indicative base tax calculations. Rule records carry effective dates. Short-term rates depend on the taxpayer. [Income Tax Department](https://www.incometaxindia.gov.in/en/sale-of-shares)
-- The prototype is private. No email delivery, orders, payments or public deployment are configured.
+- The hosted prototype opens the shared demo to visitors. Admin and private workspaces require an authorized app account. Email delivery, orders, and payments are out of scope.
 
 ## Checks
 

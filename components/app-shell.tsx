@@ -6,11 +6,11 @@ import { useTheme } from "next-themes";
 import { ArrowUpRight, CalendarDays, ChartPie, FileText, FolderUp, Layers3, LineChart, LogOut, Menu, Moon, Newspaper, Settings, Sun, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { signOut } from "@/app/(auth)/login/actions";
+import { signInDemo, signOut } from "@/app/(auth)/login/actions";
 import { cn } from "@/lib/utils";
 
-export function AppShell({ children, name, firm, demo, admin, prototypePrices }: {
-  children: React.ReactNode; name: string; firm: boolean; demo: boolean; admin: boolean; prototypePrices: boolean;
+export function AppShell({ children, name, firm, demo, publicDemo, admin, prototypePrices }: {
+  children: React.ReactNode; name: string; firm: boolean; demo: boolean; publicDemo: boolean; admin: boolean; prototypePrices: boolean;
 }) {
   const path = usePathname();
   const { setTheme, resolvedTheme } = useTheme();
@@ -50,7 +50,11 @@ export function AppShell({ children, name, firm, demo, admin, prototypePrices }:
           <Button variant="ghost" size="icon" aria-label="Switch colour theme" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
             <Moon className="dark:hidden" aria-hidden /><Sun className="hidden dark:block" aria-hidden />
           </Button>
-          <form action={signOut}><Button variant="ghost"><LogOut aria-hidden /> Sign out</Button></form>
+          {publicDemo ? (
+            <form action={signInDemo.bind(null, firm ? "investor" : "firm")}><Button variant="ghost">{firm ? "Investor demo" : "Firm demo"}</Button></form>
+          ) : (
+            <form action={signOut}><Button variant="ghost"><LogOut aria-hidden /> Sign out</Button></form>
+          )}
         </div>
       </aside>
       <div className="min-w-0">
@@ -77,7 +81,11 @@ export function AppShell({ children, name, firm, demo, admin, prototypePrices }:
             {secondary.map(({ href, label }) => <DropdownMenuItem key={href} asChild><Link href={href}>{label}</Link></DropdownMenuItem>)}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>Switch colour theme</DropdownMenuItem>
-            <form action={signOut}><button type="submit" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-accent">Sign out</button></form>
+            <form action={publicDemo ? signInDemo.bind(null, firm ? "investor" : "firm") : signOut}>
+              <button type="submit" className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-accent">
+                {publicDemo ? (firm ? "Investor demo" : "Firm demo") : "Sign out"}
+              </button>
+            </form>
           </DropdownMenuContent>
         </DropdownMenu>
       </nav>

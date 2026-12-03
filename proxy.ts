@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { publicDemoEnabled } from "@/lib/auth/demo";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -25,7 +26,12 @@ export async function proxy(request: NextRequest) {
   cacheHeaders.forEach((value, name) => response.headers.set(name, value));
   if (data?.claims.sub) return response;
 
-  const redirect = NextResponse.redirect(new URL("/login", request.url));
+  const path = request.nextUrl.pathname;
+  const guestEntry = publicDemoEnabled() && request.method === "GET" && (path === "/app" || path.startsWith("/app/"));
+  const destination = new URL(guestEntry ? "/demo" : "/login", request.url);
+  if (guestEntry) destination.searchParams.set("next", path + request.nextUrl.search);
+  const redirect = NextResponse.redirect(destination);
+  if (guestEntry) redirect.headers.set("Cache-Control", "private, no-store");
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   cacheHeaders.forEach((value, name) => redirect.headers.set(name, value));
   return redirect;
