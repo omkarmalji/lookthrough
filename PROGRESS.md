@@ -11,6 +11,8 @@
 - Phase 11: typecheck, lint and 72 tests passed. Run all completed with partial exchange and news sources, and matching continued (9336935).
 - Phase 12: typecheck, lint and unit tests passed (faba1d0).
 - Phase 13: typecheck, lint and 74 tests passed. Local CAS health and malformed-PDF handling verified (2582cec).
+- Phase 14: typecheck, lint, 79 unit tests and production build passed. Eight Chrome checks passed across runs, including both themes at desktop and mobile widths, imports, onboarding, scenario matching, note PDF and axe checks (72b9d16).
+- Phase 15: setup, job, demo and handoff docs reviewed. Typecheck, lint and 79 unit tests passed (cc33153).
 
 - [x] 1 Scaffold
 - [x] 2 Database
@@ -26,4 +28,4 @@
 - [x] 12 Admin review and NRI
 - [x] 13 Optional CAS parsing
 - [x] 14 Polish and browser checks
-- [ ] 15 Setup and demo docs
+- [x] 15 Setup and demo docs
