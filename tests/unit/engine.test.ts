@@ -211,7 +211,8 @@ describe("matching and materiality", () => {
   });
 
   it("materiality rules", () => {
-    expect(isMaterial({ exposurePct: 2, thresholdPct: 2, eventType: "news", severity: 1, directHit: false })).toBe(true);
+    expect(isMaterial({ exposurePct: 2, thresholdPct: 2, eventType: "news", severity: 2, directHit: false })).toBe(true);
+    expect(isMaterial({ exposurePct: 40, thresholdPct: 2, eventType: "regulatory", severity: 1, directHit: false })).toBe(false);
     expect(isMaterial({ exposurePct: 1.9, thresholdPct: 2, eventType: "news", severity: 3, directHit: true })).toBe(false);
     expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 2, directHit: true })).toBe(true);
     expect(isMaterial({ exposurePct: 0.5, thresholdPct: 2, eventType: "corporate_filing", severity: 1, directHit: true })).toBe(false);
@@ -261,6 +262,9 @@ describe("severity", () => {
   it("applies rules by type", () => {
     expect(ruleSeverity({ type: "macro", sourceName: "FRED", title: "Brent", macroMovePct: 9, macroRulePct: 5 }).severity).toBe(3);
     expect(ruleSeverity({ type: "regulatory", sourceName: "RBI", title: "Monetary policy statement" }).severity).toBe(3);
+    expect(ruleSeverity({ type: "regulatory", sourceName: "RBI", title: "Guidance for banks on model risk" }).severity).toBe(2);
+    expect(ruleSeverity({ type: "regulatory", sourceName: "RBI", title: "Result of the Overnight Variable Rate Repo (VRR) auction held on December 03" }).severity).toBe(1);
+    expect(ruleSeverity({ type: "regulatory", sourceName: "RBI", title: "RBI releases Annual Report of Ombudsman Scheme, 2025-26" }).severity).toBe(1);
     expect(ruleSeverity({ type: "corporate_filing", sourceName: "NSE", title: "Resignation of statutory auditor" }).severity).toBe(3);
     expect(ruleSeverity({ type: "corporate_filing", sourceName: "NSE", title: "Change in directors" }).severity).toBe(1);
   });

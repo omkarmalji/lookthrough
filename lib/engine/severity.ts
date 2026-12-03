@@ -25,7 +25,9 @@ const FILING_RULES: { re: RegExp; severity: 1 | 2 | 3; reason: string }[] = [
   { re: /acquisition|merger|amalgamation|demerger/i, severity: 2, reason: "Corporate action" },
 ];
 
-const REGULATOR_HIGH = /repo rate|policy rate|monetary policy|crr|slr|f&o|derivative|margin rules|ban/i;
+const REGULATOR_HIGH = /\b(repo rate|policy rate|monetary policy|crr|slr|f&o|derivatives?|margin rules|bans?|banned)\b/i;
+/** Daily market operations and periodic reports: published every day or week, rarely news for an equity holder. */
+const REGULATOR_ROUTINE = /auction result|full auction|cut-?off|money market operations|treasury bills?|t-bills?|variable rate (reverse )?repo|\bvrrr?\b|underwriting auction|sale of (government|state government) securities|ombudsman|annual report|weekly statistical|reserve money|lending and deposit rates|draft .{0,80}directions|public comments|extension of period|section 35a/i;
 const NEWS_HIGH = /war|missile|strike|sanction|tariff|embargo|blockade|escalat/i;
 
 /** Rule-based severity. The LLM classifier may later raise it by one level. */
@@ -40,6 +42,7 @@ export function ruleSeverity(input: SeverityInput): Severity {
       return { severity: 1, reason: "Small macro move" };
     }
     case "regulatory":
+      if (REGULATOR_ROUTINE.test(input.title)) return { severity: 1, reason: `Routine ${input.sourceName} market operation or report` };
       if (REGULATOR_HIGH.test(text)) return { severity: 3, reason: `${input.sourceName} action on rates or market rules` };
       return { severity: 2, reason: `${input.sourceName} circular or release` };
     case "corporate_filing":

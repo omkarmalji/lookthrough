@@ -51,3 +51,11 @@ describe("note markdown", () => {
     expect(noteSections(md)[2].lines[0]).toBe("• InterGlobe Aviation: ₹1.21 Cr");
   });
 });
+
+describe("feed text", () => {
+  it("decodes named, numeric and double-encoded entities", async () => {
+    const { textFromHtml } = await import("@/lib/ingestion/normalize");
+    expect(textFromHtml("Auction for &amp;#8377;36,000 crore &amp; more")).toBe("Auction for ₹36,000 crore & more");
+    expect(textFromHtml("<b>Repo</b> &#x20B9;5")).toBe("Repo ₹5");
+  });
+});

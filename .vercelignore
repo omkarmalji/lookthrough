@@ -1,0 +1,4 @@
+# The optional Python CAS service runs locally only.
+/api/
+/tests/
+/.playwright-mcp/

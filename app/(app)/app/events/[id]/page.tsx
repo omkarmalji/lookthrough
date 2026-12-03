@@ -46,7 +46,7 @@ export default async function EventDetail({ params, searchParams }: PageProps<"/
             <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2">Company and path</th><th scope="col" className="py-2 text-right">Exposure</th></tr></thead>
             <tbody className="divide-y">{body.touched_holdings.map((holding, i) => <tr key={i}>
               <td className="py-3 pr-3"><p className="font-medium">{holding.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{holding.via.map((path) => path === "Direct" ? "Held directly" : `via ${path}`).join(" · ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{holding.via.map((path) => path === "Direct" ? "Held directly" : `${holding.name} via ${path}`).join(" · ")}</p>
                 {holding.factor && <p className="mt-1 text-xs text-brand">{holding.factor}{holding.direction && <span className="text-muted-foreground"> · {holding.direction} sensitivity</span>}{holding.reviewed === false ? <span className="text-muted-foreground"> · unreviewed tag</span> : ""}</p>}
               </td>
               <td className="py-3 text-right"><p className="num whitespace-nowrap" title={formatInr(holding.exposure_inr)}>{formatInrShort(holding.exposure_inr)}</p><p className="num text-xs text-muted-foreground">{formatPct(holding.exposure_pct)}</p></td>

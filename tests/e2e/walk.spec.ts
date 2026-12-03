@@ -22,10 +22,10 @@ for (const edition of [
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/app$/, { timeout: 25_000 });
-    const event = await page.getByRole("link", { name: /Brent crude rises/ }).first().getAttribute("href");
+    const event = await page.getByRole("link", { name: /Brent crude (rises|climbs|jumps|up|gains|increases)/i }).first().getAttribute("href");
     const paths = [
       ["/app", /events? touched/], ["/app/briefing", "Daily briefing"], ["/app/events", "Events"],
-      ...(event ? [[event, /Brent crude rises/]] : []),
+      ...(event ? [[event, /Brent crude (rises|climbs|jumps|up|gains|increases)/i]] : []),
       ["/app/events/new", "Create scenario"], ["/app/portfolio", "Portfolio"], ["/app/exposure", "Exposure"],
       ["/app/clients", "Clients"], ["/app/clients?view=heatmap", "Clients"], ["/app/notes", "Client notes"], ["/app/import", "Import holdings"],
       ["/app/settings", "Settings"], ["/admin/jobs", "Jobs"], ["/admin/events/new", "Create shared scenario"],

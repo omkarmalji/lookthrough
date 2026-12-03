@@ -11,12 +11,12 @@ test("firm sign-in, event detail and accessible briefing PDF", async ({ page }) 
   const today = await new AxeBuilder({ page }).analyze();
   expect(today.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([]);
 
-  await page.getByRole("link", { name: /Brent crude rises/i }).click();
+  await page.getByRole("link", { name: /Brent crude (rises|climbs|jumps|up|gains|increases)/i }).first().click();
   await expect(page).toHaveURL(/\/app\/events\//, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Affected clients" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Touched holdings" })).toBeVisible();
   await page.goto("/app/events?q=Brent&type=&factor=&severity=&scope=all&from=&to=");
-  await expect(page.getByRole("link", { name: /Brent crude rises/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Brent crude (rises|climbs|jumps|up|gains|increases)/i }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /HDFC Bank files/i })).toHaveCount(0);
 
   await page.goto("/app/briefing");

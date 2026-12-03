@@ -20,9 +20,13 @@ export interface Source {
 }
 
 export function textFromHtml(value: string) {
+  // Named entities first, then numeric ones, so double-encoded text such as "&amp;#8377;" becomes "₹".
   return stripDashes(value.replace(/<[^>]+>/g, " ").replace(/&(?:nbsp|amp|lt|gt|quot|apos|#39);/g, (match) =>
     ({ "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&#39;": "'" })[match] ?? " ",
-  )).replace(/\s+/g, " ").trim();
+  ).replace(/&#(x[0-9a-f]+|\d+);/gi, (_, code: string) => {
+    const point = code[0].toLowerCase() === "x" ? parseInt(code.slice(1), 16) : Number(code);
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : " ";
+  })).replace(/\s+/g, " ").trim();
 }
 
 export function eventDedupe(title: string, source: string, date: Date, scope = "") {
