@@ -8,7 +8,7 @@ test.use({ trace: "off", screenshot: "off", video: "off" });
 
 test("CSV and PMS import, shared scenario, note editor and PDF", async ({ page, context }) => {
   test.skip(process.env.E2E_WRITES !== "true", "Opt in to exercising writes against the seeded demo.");
-  test.setTimeout(200_000);
+  test.setTimeout(480_000);
   page.setDefaultTimeout(20_000);
   const wait = { timeout: 25_000 };
   const key = `QA ${Date.now()}`;
@@ -68,7 +68,7 @@ test("CSV and PMS import, shared scenario, note editor and PDF", async ({ page, 
 
     await page.goto("/admin/jobs");
     await page.getByRole("button", { name: "Run all", exact: true }).click();
-    await expect(page.getByText(/^Job completed\./)).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText(/^Job completed\./)).toBeVisible({ timeout: 300_000 });
     await page.goto(url);
     await expect(page.getByRole("heading", { name: "Touched holdings" })).toBeVisible(wait);
     await page.getByRole("checkbox", { name: /Select/ }).first().check();

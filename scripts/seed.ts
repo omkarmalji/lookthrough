@@ -127,7 +127,8 @@ async function main() {
     await seedPortfolio(tx, reference, today, investorId, "Me", 0);
     for (const sample of sampleEvents) {
       const id = demoId(`event:${sample.key}`);
-      const publishedAt = sample.daysAgo ? new Date(`${addDaysIso(today, -sample.daysAgo)}T10:00:00+05:30`) : new Date();
+      const publishedAt = sample.daysAgo ? new Date(`${addDaysIso(today, -sample.daysAgo)}T10:00:00+05:30`)
+        : new Date(Math.min(Date.now(), Date.parse(`${today}T00:05:00+05:30`)));
       await tx.insert(events).values({
         id, type: sample.type, title: sample.title, summary: sample.summary, sourceName: "Sample scenario",
         publishedAt, severity: sample.severity, severityReason: "Sample classification",

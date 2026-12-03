@@ -116,7 +116,9 @@ async function computeWorkspace(orgId: string) {
         };
         const previous = oldCards.get(key);
         // A fingerprint avoids repeated model calls while keeping changed exposure current.
-        const signature = hashInput([CARD_PROMPT_VERSION, args.event.title, args.event.summary, args.event.publishedAt, scope, args.touched, args.analogues, args.factors]);
+        // Dates are left out so the daily demo date roll keeps model-written text.
+        const signature = hashInput([CARD_PROMPT_VERSION, args.event.title, args.event.summary, scope, args.touched,
+          args.analogues.map((item) => ({ ...item, date: undefined })), args.factors]);
         if (previous && (previous.body as { match_signature?: string }).match_signature === signature) return;
         const card = await buildImpactCard({
           ...args, useLlm: false, audit: async (entry) => { audit.push(entry); },
