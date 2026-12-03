@@ -5,6 +5,7 @@ import { tagsByInstrument } from "@/lib/engine/exposure";
 import { latestConstituents, lookThrough } from "@/lib/engine/lookthrough";
 import { istDateString } from "@/lib/format/dates";
 import { flags } from "@/lib/env";
+import { samplePortfolioName } from "@/lib/auth/demo";
 
 export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: boolean) {
   const [people, positions, universe, allFactors] = await Promise.all([
@@ -41,9 +42,10 @@ export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: 
     parentId: link.parentInstrumentId, childId: link.childInstrumentId, asOf: link.asOf, weightPct: link.weightPct,
   })));
   const valued = positions.map((position) => {
-    const { holding, instrument } = position;
-    const price = instrument.type === "unlisted_equity" ? undefined : byId.get(instrument.id);
-    const useClose = price && holding.quantity != null && price.date >= holding.asOf;
+    const { holding, instrument, portfolio } = position;
+    const usePricedClose = instrument.type !== "unlisted_equity" && (!demoPricing || portfolio.name === samplePortfolioName);
+    const price = usePricedClose ? byId.get(instrument.id) : undefined;
+    const useClose = price && holding.quantity !== null && price.date >= holding.asOf;
     return {
       ...position,
       valueInr: useClose ? holding.quantity! * price.close : holding.valueInr ?? 0,

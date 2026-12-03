@@ -11,13 +11,13 @@ import tagData from "./data/factor-tags.json";
 
 const schemeData = [
   { key: "flexi", name: "Parag Parikh Flexi Cap Fund", type: "mf", amfiCode: "122639", allocation: 78, holdings: "HDFCBANK ICICIBANK ITC BAJAJHLDNG POWERGRID COALINDIA AXISBANK KOTAKBANK HCLTECH INFY TCS ONGC CIPLA SUNPHARMA SBIN LT M&M NESTLEIND HINDUNILVR EICHERMOT" },
-  { key: "index", name: "Axis Nifty 100 Index Fund", type: "mf", amfiCode: "147623", allocation: 71, holdings: "HDFCBANK RELIANCE ICICIBANK BHARTIARTL INFY SBIN TCS LT AXISBANK KOTAKBANK ITC M&M SUNPHARMA BAJFINANCE HINDUNILVR NTPC MARUTI TITAN HCLTECH ONGC" },
-  { key: "mid", name: "HDFC Mid-Cap Opportunities Fund", type: "mf", amfiCode: "118989", allocation: 69, holdings: "APOLLOHOSP CUMMINSIND MAXHEALTH COALINDIA ABB POLYCAB MUTHOOTFIN PFC CGPOWER VBL CHOLAFIN TORNTPHARM ZYDUSLIFE SIEMENS BOSCHLTD ENRIN TVSMOTOR SOLARINDS MAZDOCK TATAPOWER" },
-  { key: "banking", name: "SBI Banking & Financial Services Fund", type: "mf", allocation: 86, holdings: "HDFCBANK ICICIBANK SBIN AXISBANK KOTAKBANK BAJFINANCE BAJAJFINSV BANKBARODA PNB CANBK UNIONBANK HDFCLIFE SBILIFE CHOLAFIN HDFCAMC BSE PFC SHRIRAMFIN MUTHOOTFIN JIOFIN" },
-  { key: "tech", name: "ICICI Prudential Technology Fund", type: "mf", allocation: 82, holdings: "TCS INFY HCLTECH TECHM WIPRO LTM BHARTIARTL IDEA ETERNAL BSE RELIANCE SIEMENS ABB CGPOWER POLYCAB BEL POWERINDIA CUMMINSIND ADANIENSOL TATAPOWER" },
-  { key: "balanced", name: "HDFC Balanced Advantage Fund", type: "mf", allocation: 63, holdings: "ICICIBANK HDFCBANK SBIN RELIANCE LT NTPC INFY BHARTIARTL ITC ONGC POWERGRID HCLTECH AXISBANK TCS SUNPHARMA TITAN COALINDIA ASIANPAINT CIPLA BRITANNIA" },
+  { key: "index", name: "Axis Nifty 100 Index Fund", type: "mf", amfiCode: "147666", allocation: 71, holdings: "HDFCBANK RELIANCE ICICIBANK BHARTIARTL INFY SBIN TCS LT AXISBANK KOTAKBANK ITC M&M SUNPHARMA BAJFINANCE HINDUNILVR NTPC MARUTI TITAN HCLTECH ONGC" },
+  { key: "mid", name: "HDFC Mid Cap Fund", type: "mf", amfiCode: "118989", allocation: 69, holdings: "APOLLOHOSP CUMMINSIND MAXHEALTH COALINDIA ABB POLYCAB MUTHOOTFIN PFC CGPOWER VBL CHOLAFIN TORNTPHARM ZYDUSLIFE SIEMENS BOSCHLTD ENRIN TVSMOTOR SOLARINDS MAZDOCK TATAPOWER" },
+  { key: "banking", name: "SBI Banking & Financial Services Fund", type: "mf", amfiCode: "133859", allocation: 86, holdings: "HDFCBANK ICICIBANK SBIN AXISBANK KOTAKBANK BAJFINANCE BAJAJFINSV BANKBARODA PNB CANBK UNIONBANK HDFCLIFE SBILIFE CHOLAFIN HDFCAMC BSE PFC SHRIRAMFIN MUTHOOTFIN JIOFIN" },
+  { key: "tech", name: "ICICI Prudential Technology Fund", type: "mf", amfiCode: "120594", allocation: 82, holdings: "TCS INFY HCLTECH TECHM WIPRO LTM BHARTIARTL IDEA ETERNAL BSE RELIANCE SIEMENS ABB CGPOWER POLYCAB BEL POWERINDIA CUMMINSIND ADANIENSOL TATAPOWER" },
+  { key: "balanced", name: "HDFC Balanced Advantage Fund", type: "mf", amfiCode: "118968", allocation: 63, holdings: "ICICIBANK HDFCBANK SBIN RELIANCE LT NTPC INFY BHARTIARTL ITC ONGC POWERGRID HCLTECH AXISBANK TCS SUNPHARMA TITAN COALINDIA ASIANPAINT CIPLA BRITANNIA" },
   { key: "northstar", name: "Northstar Quality PMS", type: "pms_strategy", allocation: 89, holdings: "HDFCBANK INDIGO RELIANCE ASIANPAINT TCS INFY BEL SUNPHARMA ICICIBANK DRREDDY" },
-  { key: "banyan", name: "Banyan Emerging Leaders PMS", type: "pms_strategy", allocation: 91, holdings: "HAL MAZDOCK POLYCAB SHIRAMFIN ZYDUSLIFE BEL LT ONGC JSWSTEEL EICHERMOT".replace("SHIRAMFIN", "SHRIRAMFIN") },
+  { key: "banyan", name: "Banyan Emerging Leaders PMS", type: "pms_strategy", allocation: 91, holdings: "HAL MAZDOCK POLYCAB SHRIRAMFIN ZYDUSLIFE BEL LT ONGC JSWSTEEL EICHERMOT" },
   { key: "kestrel", name: "Kestrel Growth AIF Cat II", type: "aif", allocation: 76, holdings: "VBL TATACAP ETERNAL INDIGO HCLTECH CIPLA ADANIPORTS DLF" },
 ] as const;
 
@@ -51,7 +51,7 @@ export async function seedReference(tx: Tx, today: string) {
   ];
   await tx.insert(instruments).values(assetRows.map(({ key, ...fields }) => ({
     ...fields, id: demoId(`asset:${key}`), sector: fields.type === "unlisted_equity" ? "Industrials" : null,
-  }))).onConflictDoNothing();
+  }))).onConflictDoUpdate({ target: instruments.id, set: { amfiCode: sql`excluded.amfi_code`, name: sql`excluded.name` } });
   for (const asset of assetRows) idOf.set(asset.key, demoId(`asset:${asset.key}`));
   const findAsset = (key: string) => {
     const id = idOf.get(key);

@@ -1,9 +1,11 @@
 import "@/lib/env-load";
+import { randomBytes } from "node:crypto";
+import { appendFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
 import { closeDb, getDb, type Tx } from "@/lib/db/client";
 import { clients, eventEntities, eventFactors, events, holdings, memberships, orgs, portfolios, profiles } from "@/lib/db/schema";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { demoAccounts } from "@/lib/auth/demo";
+import { demoAccounts, samplePortfolioName } from "@/lib/auth/demo";
 import { requireEnv } from "@/lib/env";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { matchWorkspace } from "@/lib/jobs/match-events";
@@ -39,7 +41,7 @@ async function seedPortfolio(tx: Tx, reference: Awaited<ReturnType<typeof seedRe
   }).onConflictDoNothing();
   const portfolioId = demoId(`portfolio:${clientId}`);
   await tx.insert(portfolios).values({
-    id: portfolioId, orgId, clientId, name: "Sample consolidated portfolio", source: "manual", asOf: today,
+    id: portfolioId, orgId, clientId, name: samplePortfolioName, source: "manual", asOf: today,
   }).onConflictDoUpdate({ target: portfolios.id, set: { asOf: today } });
   const base = [
     ["HDFCBANK", 13], ["flexi", 24], ["INDIGO", 9], ["northstar", 12],
@@ -75,7 +77,11 @@ async function seedPortfolio(tx: Tx, reference: Awaited<ReturnType<typeof seedRe
 
 async function main() {
   const password = requireEnv("DEMO_PASSWORD");
-  const adminPassword = requireEnv("DEMO_ADMIN_PASSWORD");
+  let adminPassword = process.env.DEMO_ADMIN_PASSWORD;
+  if (!adminPassword) {
+    adminPassword = randomBytes(24).toString("base64url");
+    appendFileSync(".env.local", `\nDEMO_ADMIN_PASSWORD=${adminPassword}\n`, { mode: 0o600 });
+  }
   if (adminPassword === password || adminPassword.length < 16) throw new Error("Use a distinct DEMO_ADMIN_PASSWORD of at least 16 characters.");
   const [firmUser, investorUser, adminUser] = await Promise.all([
     ensureDemoUser(demoAccounts.firm.email, demoAccounts.firm.name, password),

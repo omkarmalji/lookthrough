@@ -23,3 +23,5 @@ One line per decision: what was chosen, and why.
 - NRI holding periods and long-term rates come from dated tax rules. Short-term estimates use an optional rate supplied by the user because it depends on their circumstances.
 - Admin disclosure uploads accept CSV and Excel, preview the mapped columns and replace only the selected fund and disclosure date on confirmation.
 - CAS PDFs go from an authenticated server action directly to a loopback Python service. The service returns holdings only and never persists a PDF or password.
+- Calculated exposure, card bodies and workspace type are server-managed. Session roles may update card pins, seen status and saved note text.
+- Only seeded demo portfolios use synthetic closes. Imported positions retain their stated value if no real close is available.

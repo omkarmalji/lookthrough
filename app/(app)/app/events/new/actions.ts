@@ -16,12 +16,14 @@ export async function createScenario(scope: "admin" | "firm", form: FormData) {
     summary: z.string().trim().min(10).max(1000),
     sourceUrl: z.url({ protocol: /^https?$/ }).optional(),
     severity: z.coerce.number().int().min(1).max(3),
-    factorId: z.uuid().optional(),
-    instrumentId: z.uuid().optional(),
+    factorIds: z.array(z.uuid()).max(20),
+    instrumentIds: z.array(z.uuid()).max(20),
     direction: z.enum(["up", "down", "uncertain"]),
-  }).refine((input) => input.factorId || input.instrumentId).safeParse(Object.fromEntries(
-    [...form.entries()].filter(([, value]) => value !== ""),
-  ));
+  }).refine((input) => input.factorIds.length || input.instrumentIds.length).safeParse({
+    ...Object.fromEntries([...form.entries()].filter(([, value]) => value !== "")),
+    factorIds: [...new Set(form.getAll("factorId").filter(Boolean))],
+    instrumentIds: [...new Set(form.getAll("instrumentId").filter(Boolean))],
+  });
   if (!parsed.success) return { ok: false, message: "Provide a title, description, and at least one factor or company." };
   let id: string;
   try { id = await saveManualEvent(orgId, parsed.data); } catch (error) {

@@ -10,7 +10,12 @@ const DASHES = /[\u2013\u2014]/;
 
 /** Remove text inside quotation marks: quoted source titles may report what others did. */
 export function stripQuoted(text: string, sourceTitles: readonly string[] = []): string {
-  return text.replace(QUOTED, (quote) => sourceTitles.includes(quote.slice(1, -1)) ? " " : quote);
+  return text.replace(QUOTED, (quote) => {
+    const title = quote.slice(1, -1);
+    if (!sourceTitles.includes(title)) return quote;
+    const withoutReportedTransactions = title.replace(/\b(bought|sold)\b/gi, " ");
+    return BANNED_PATTERNS.some((pattern) => pattern.re.test(withoutReportedTransactions)) ? quote : " ";
+  });
 }
 
 /** Replace em and en dashes, which never appear in our copy. */

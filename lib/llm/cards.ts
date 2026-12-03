@@ -51,14 +51,13 @@ export async function buildImpactCard(input: {
     input: user, sourceTitles: [input.event.title], audit: input.audit,
     generate: async (strict) => {
       if (input.useLlm === false) return null;
-      const draft = await generateStructured({ model, system: cardSystemPrompt(strict), user, schema: CardNarrative });
-      if (draft) draft.headline = draft.headline.length > 90 ? `${draft.headline.slice(0, 89).trimEnd()}…` : draft.headline;
-      return draft;
+      return generateStructured({ model, system: cardSystemPrompt(strict), user, schema: CardNarrative });
     },
     template: () => templateCard(prompt),
   });
   const body = ImpactCardBody.parse({
     ...narrative.output,
+    headline: narrative.output.headline.length > 90 ? `${narrative.output.headline.slice(0, 89).trimEnd()}…` : narrative.output.headline,
     touched_holdings: touched,
     total_exposure_inr: input.exposureInr,
     total_exposure_pct: input.exposurePct,

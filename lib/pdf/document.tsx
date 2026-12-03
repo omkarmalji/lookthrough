@@ -24,7 +24,7 @@ export async function documentResponse(input: {
       <Text style={styles.heading}>{pdfText(input.title)}</Text>
       {input.date && <Text style={styles.date}>{pdfText(input.date)}</Text>}
       {input.intro && <Text style={styles.line}>{pdfText(input.intro)}</Text>}
-      {input.sections.map((section, i) => <View key={i} style={styles.section} wrap={false}>
+      {input.sections.map((section, i) => <View key={i} style={styles.section}>
         {section.title && <Text style={styles.title}>{pdfText(section.title)}</Text>}
         {section.lines.map((line, j) => <Text key={j} style={styles.line}>{pdfText(line)}</Text>)}
       </View>)}

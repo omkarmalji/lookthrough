@@ -29,6 +29,13 @@
       "when": 1796231297184,
       "tag": "0003_restrict_profile_and_instrument_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796233797341,
+      "tag": "0004_lock_tenant_writes",
+      "breakpoints": true
     }
   ]
 }

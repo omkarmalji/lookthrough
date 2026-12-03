@@ -78,6 +78,19 @@ describe("row level security", () => {
     await expect(asUser(db, userA, (q) => q.query("UPDATE profiles SET is_platform_admin = true"))).rejects.toThrow();
   });
 
+  it("keeps workspace type, demo status, and calculated exposure server-managed", async () => {
+    await expect(asUser(db, userA, (q) => q.query("UPDATE orgs SET is_demo = true"))).rejects.toThrow();
+    await expect(asUser(db, userA, (q) => q.query("UPDATE impacts SET exposure_pct = 99"))).rejects.toThrow();
+  });
+
+  it("rejects a portfolio referencing another org's client", async () => {
+    const other = await one<{ id: string }>(db.query("SELECT id FROM clients WHERE org_id = $1", [orgB]));
+    await expect(asUser(db, userA, (q) => q.query(
+      "INSERT INTO portfolios (org_id, client_id, name, source, as_of) VALUES ($1, $2, 'P', 'manual', now())",
+      [orgA, other.id],
+    ))).rejects.toThrow();
+  });
+
   it("anonymous sessions see nothing", async () => {
     await db.exec("BEGIN; SET LOCAL ROLE anon;");
     try {

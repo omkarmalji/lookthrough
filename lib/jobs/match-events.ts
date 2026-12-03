@@ -10,6 +10,7 @@ import { buildImpactCard } from "@/lib/llm/cards";
 import { hashInput, type AuditEntry } from "@/lib/llm/audit";
 import type { CardPromptInput } from "@/lib/llm/prompts/card";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
+import { flags } from "@/lib/env";
 
 export async function matchWorkspace(orgId: string, useLlm = true) {
   const db = getDb();
@@ -32,7 +33,7 @@ export async function matchWorkspace(orgId: string, useLlm = true) {
     }));
     const book = portfolio.expand(portfolio.valued);
     const instrumentIds = book.flatMap((line) => line.underlyingInstrumentId ? [line.underlyingInstrumentId] : []);
-    const priceSources = organization.isDemo ? ["demo"] : ["amfi", "yahoo"];
+    const priceSources = organization.isDemo ? ["demo"] : flags.unlicensedPrices() ? ["amfi", "yahoo"] : ["amfi"];
     const [entities, moves, closes, existing] = await Promise.all([
       tx.select().from(eventEntities).where(inArray(eventEntities.eventId, ids)),
       tx.select().from(eventFactors).where(inArray(eventFactors.eventId, ids)),

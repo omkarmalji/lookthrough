@@ -30,6 +30,14 @@ export function ManualEventForm({ options, scope }: { options: Awaited<ReturnTyp
     </div>
     <label className="grid gap-1 text-sm font-medium">Company (optional)<select className={select} name="instrumentId"><option value="">Choose a company</option>
       {options.universe.map((item) => <option key={item.id} value={item.id}>{item.name}{item.symbol ? ` · ${item.symbol}` : ""}</option>)}</select></label>
+    <details className="text-sm"><summary className="cursor-pointer text-brand">More factors or companies</summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <label className="grid min-w-0 gap-1 font-medium">Other factors<select multiple name="factorId" size={4} className="min-w-0 rounded-lg border bg-card p-2">
+          {options.factors.map((factor) => <option key={factor.id} value={factor.id}>{factor.name}</option>)}</select></label>
+        <label className="grid min-w-0 gap-1 font-medium">Other companies<select multiple name="instrumentId" size={4} className="min-w-0 rounded-lg border bg-card p-2">
+          {options.universe.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      </div>
+    </details>
     <div><Button type="submit" disabled={busy}>{busy ? "Saving scenario…" : "Create scenario"}</Button></div>
     {result && <p role={result.ok ? "status" : "alert"} className={`text-sm ${result.ok ? "text-brand" : "text-negative"}`}>{result.message}
       {result.ok && result.id && <> <Link href={`/app/events/${result.id}`} className="underline">View scenario</Link></>}

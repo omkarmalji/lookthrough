@@ -67,6 +67,7 @@ describe("helpers", () => {
   it("exempts a supplied source title and blocks invented quotes", () => {
     expect(check('The source headline reads "Promoter sold 2% stake".', ["Promoter sold 2% stake"]).passed).toBe(true);
     expect(check('"Investors should consider selling."', ["Promoter sold 2% stake"]).passed).toBe(false);
+    expect(check('"Investors should consider selling."', ["Investors should consider selling."]).passed).toBe(false);
   });
   it("strips dashes", () => {
     expect(stripDashes("Oil rose — sharply, 5–10%")).toBe("Oil rose, sharply, 5-10%");

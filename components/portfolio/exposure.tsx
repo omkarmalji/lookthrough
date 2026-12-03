@@ -19,11 +19,14 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
       <h2 id="sector-exposure" className="mb-3 font-serif text-2xl">Sector and company exposure</h2>
       <ExposureTreemap data={tree} />
       <details className="mt-3 border-t pt-3 text-sm">
-        <summary className="cursor-pointer font-medium text-brand">View chart data</summary>
+        <summary className="cursor-pointer font-medium text-brand">View sector and company data</summary>
         <table className="mt-2 w-full text-left text-sm">
           <thead className="text-xs text-muted-foreground"><tr><th scope="col">Sector</th><th scope="col" className="text-right">Exposure</th></tr></thead>
           <tbody className="divide-y">{summary.sectors.map((item) => <tr key={item.key}>
-            <td className="py-2">{stripDashes(item.key)}</td><td className="num text-right" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</td>
+            <td className="py-2"><details><summary className="cursor-pointer">{stripDashes(item.key)}</summary>
+              <ul className="mt-1 divide-y pl-3 pr-2 text-xs text-muted-foreground">{tree.find((group) => group.name === item.key)?.children.map((company, i) => <li key={i} className="py-1">
+                {stripDashes(company.name)} <span className="num" title={formatInr(company.size)}>{formatInrShort(company.size)}</span>
+              </li>)}</ul></details></td><td className="num whitespace-nowrap text-right" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</td>
           </tr>)}</tbody>
         </table>
       </details>

@@ -32,6 +32,8 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e);
+  const rawCode: unknown = e?.code ?? e?.cause?.code;
+  const code = typeof rawCode === "string" && /^[A-Z0-9_]{3,30}$/.test(rawCode) ? ` (${rawCode})` : "";
+  console.error(`Migration failed${code}. Check database connection settings and permissions.`);
   process.exit(1);
 });
