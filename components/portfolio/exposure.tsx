@@ -41,7 +41,8 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
         <h2 id="lookthrough-flow" className="font-serif text-2xl">Look-through flow</h2>
         <p className="text-xs text-muted-foreground">What is held on the left, the companies it adds up to on the right. Hover to trace a path.</p>
       </div>
-      <div className="overflow-x-auto"><div className="min-w-[760px]"><LookthroughFlow links={flow.links} total={summary.totalInr} holdings={flow.holdings} /></div></div>
+      <p className="text-sm text-muted-foreground sm:hidden">Turn your phone sideways or use a wider screen to see the flow.</p>
+      <div className="hidden overflow-x-auto sm:block"><div className="min-w-[760px]"><LookthroughFlow links={flow.links} total={summary.totalInr} holdings={flow.holdings} /></div></div>
     </section>}
     <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
       <h2 className="font-serif text-2xl">Factor exposure</h2>
