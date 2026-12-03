@@ -33,15 +33,17 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 
 ## Five-minute demo
 
-1. Enter as the demo PMS firm. Today shows the affected-client count and material impact cards. Open the Brent card to see paths, factor exposure and historical analogues.
-2. In **Affected clients**, select three names and draft notes. Open one, make an edit, mark it final, copy it and download the PDF.
-3. Open **Clients → Heatmap** to compare event exposure over the last two weeks. Open a client and switch to **Exposure** for the treemap, factor bars and source breakdown.
-4. Sign in with the admin account. Create a shared scenario titled “Brent crude up 9% on Middle East escalation”, select Brent crude, choose Up, and run **Run all** in Jobs. Return to Today to show the new card.
-5. Open **Import holdings**, download the template, and enter two sample client names with symbols such as `HDFCBANK` and `INFY`. Review the mapping and totals, then confirm.
+1. Enter as the demo PMS firm (or open `/demo` on the hosted link). Today shows how many clients each event puts above the materiality threshold, the three most exposed clients, and exposure split by tagged sensitivity. Open the Brent card to see look-through paths, factors and historical analogues.
+2. In **Affected clients**, note which clients are above the threshold and which are touched below it. Select three names and draft notes. Open one, make an edit, mark it final, copy it and download the PDF.
+3. Open **Clients → Heatmap**. Clients are sorted by total exposure, so the mandate clusters (banks, technology, healthcare, energy) stand out. Select a cell to open that client card.
+4. Open **Exposure** for one client: the sector treemap (select a sector to zoom), the look-through flow from funds and PMS to companies, factor bars and the concentration table.
+5. Open **Events → Create scenario**. Type "Brent crude up 9% on Middle East escalation" and a line of detail, select **Fill factors with AI**, review the picks and save. New cards appear at once; AI summaries replace the template text within a minute.
+6. Open **Import holdings**, download the template, and enter two sample client names with symbols such as `HDFCBANK` and `INFY`. Review the mapping and totals, then confirm.
 
 ## Jobs and imports
 
 - `pnpm jobs:run run-all` runs the same chain as Admin. Run one job with `pnpm jobs:run match-events`.
+- Matching writes template cards first and then rewrites the most visible ones with the model (firm cards, newest events, largest exposures). `pnpm cards:narrate [limit]` rewrites more template cards in batches and waits out free tier rate limits.
 - `pnpm jobs:watch` runs the schedules in Asia/Kolkata. Jobs record partial source failures and keep the chain moving.
 - POST to `/api/jobs/<job>` with `Authorization: Bearer <JOBS_SECRET>` if you configure an external scheduler. The example secret leaves this endpoint disabled.
 - CSV confirmation replaces the prior snapshot for the same client and broker. Generic files can contain multiple clients. Enter a dedicated client when a broker file omits names.

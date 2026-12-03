@@ -31,3 +31,6 @@ One line per decision: what was chosen, and why.
 - A filing makes an impact material without crossing the threshold only when the client holds the named company directly. A company reached only through a fund must cross the threshold.
 - Firm cards count clients above the threshold (not every client touched), list the three most exposed, and split rupee exposure by each holding's tagged sensitivity (negative, positive, mixed). Sensitivity is a stated tag, not a forecast.
 - Hand-written factor tags seed as approved; model-suggested tags stay in the review queue.
+- Routine regulator items (daily auctions, money market operations, T-bills, periodic reports, draft directions) score severity 1, and severity 1 events never raise cards, so a live RBI feed does not flood Today.
+- Charts use ECharts (treemap and Sankey) instead of the Recharts treemap: sector headers, zoom and a look-through flow are built in, and colours come from the theme tokens.
+- Vercel functions run in hnd1 (Tokyo) because the Supabase database is in ap-northeast-1; the default US region adds a round trip to every query.
