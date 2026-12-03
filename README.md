@@ -1,5 +1,59 @@
-# Lookthrough (prototype)
+# Lookthrough
 
-See which clients an event touches, in seconds.
+Lookthrough is a private prototype for Indian PMS firms, RIAs and investors. It connects market events to direct positions and the companies held through funds, PMS strategies and AIFs. Impact cards show facts, exposure and historical context. Client notes can be reviewed, copied or downloaded.
 
-Setup and demo script: see sections below (filled in during the docs phase).
+## Set up locally
+
+1. Install Node.js 22+, pnpm 10 and Git. Python 3.12+ is optional for CAS PDFs.
+2. Install dependencies with `pnpm install --frozen-lockfile`.
+3. Create a Supabase project with email and password authentication. Copy `.env.example` to `.env.local`.
+4. Fill in the Supabase project URL, anon key, service role key, transaction pooler URL and session pooler URL. Supabase **Connect** shows both database URLs. Keep the service role and database credentials in `.env.local`.
+5. Run `pnpm db:migrate` to install the schema, extensions and workspace access policies.
+6. Keep `DEMO_MODE=true` and run `pnpm db:seed`. This creates sample workspaces and demo sign-ins, then generates cards through the matching engine. Seed writes a separate `DEMO_ADMIN_PASSWORD` to `.env.local` if the field is empty.
+7. Run `pnpm dev` and open [http://localhost:3000/login](http://localhost:3000/login). Use a demo button. For Admin, sign in with `admin@demo.local` and the dedicated password from `.env.local`.
+8. To start an empty workspace, create an email/password user in the Supabase Authentication dashboard with email confirmed. Sign in as that user to open onboarding.
+
+The shared demo accounts contain sample data. Use separate workspace credentials for actual clients. Rerun seed to bring sample event dates forward. Check existing demo Auth credentials if you change their passwords after seeding.
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Authentication and demo account provisioning |
+| `DATABASE_URL`, `DATABASE_URL_SESSION` | Application transaction pooler and migration session pooler |
+| `DEMO_MODE`, `DEMO_PASSWORD`, `DEMO_ADMIN_PASSWORD` | Demo buttons and demo account credentials |
+| `JOBS_SECRET` | Optional bearer token for the jobs API. Use a random token to enable API calls |
+| `ANTHROPIC_API_KEY`, `LLM_MODEL_WRITE`, `LLM_MODEL_FAST` | Optional narration, classifying, tag suggestions and factsheet extraction |
+| `FRED_API_KEY` | Optional macro data source |
+| `ENABLE_BSE_SOURCE`, `ALLOW_UNLICENSED_PRICES` | Optional BSE announcements and Yahoo Finance prototype closes |
+| `PY_SERVICE_URL` | Local CAS service, default `http://127.0.0.1:8000` |
+
+Without Anthropic, cards and notes use neutral templates, classification uses keyword rules, and constituents can be entered manually. Without FRED, the job is skipped. Other sources and the demo keep running.
+
+## Five-minute demo
+
+1. Enter as the demo PMS firm. Today shows the affected-client count and material impact cards. Open the Brent card to see paths, factor exposure and historical analogues.
+2. In **Affected clients**, select three names and draft notes. Open one, make an edit, mark it final, copy it and download the PDF.
+3. Open **Clients → Heatmap** to compare event exposure over the last two weeks. Open a client and switch to **Exposure** for the treemap, factor bars and source breakdown.
+4. Sign in with the admin account. Create a shared scenario titled “Brent crude up 9% on Middle East escalation”, select Brent crude, choose Up, and run **Run all** in Jobs. Return to Today to show the new card.
+5. Open **Import holdings**, download the template, and enter two sample client names with symbols such as `HDFCBANK` and `INFY`. Review the mapping and totals, then confirm.
+
+## Jobs and imports
+
+- `pnpm jobs:run run-all` runs the same chain as Admin. Run one job with `pnpm jobs:run match-events`.
+- `pnpm jobs:watch` runs the schedules in Asia/Kolkata. Jobs record partial source failures and keep the chain moving.
+- POST to `/api/jobs/<job>` with `Authorization: Bearer <JOBS_SECRET>` if you configure an external scheduler. The example secret leaves this endpoint disabled.
+- CSV confirmation replaces the prior snapshot for the same client and broker. Generic files can contain multiple clients. Enter a dedicated client when a broker file omits names.
+- For CAS, create a virtual environment with `python -m venv .venv` and install `api/requirements.txt` with its Python. Run `pnpm dev:all` or run `pnpm dev:cas` beside the web app. CAS takes original issuer PDFs up to 5 MB and returns holdings for review without saving the PDF or password. [CASParser formats](https://github.com/codereverser/casparser#supported-inputs)
+
+## Sample data and limits
+
+- The Nifty 100 instrument list comes from NSE. Demo positions, fund allocations, valuation history, events and unlisted quotes are illustrative. The synthetic demo price history should not be used for actual portfolios. [NSE Nifty 100](https://betanseapi.nseindia.com/static/products-services/indices-nifty100-index)
+- Live ingestion covers NSE and SEBI RSS, RBI releases and notifications, optional BSE and FRED, GDELT headlines and AMFI NAVs. GDELT keeps headline metadata and any returned snippet. Source availability is shown in job history. [NSE feeds](https://www.nseindia.in/static/rss-feed), [SEBI feed](https://www.sebi.gov.in/rss.html), [RBI feeds](https://rbi.org.in/Scripts/rss.aspx), [FRED API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html), [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/), [AMFI NAVs](https://www.amfiindia.com/net-asset-value)
+- Yahoo closes are opt-in for the prototype and must be replaced with a licensed source before a public launch. EOD valuation uses available closes or statement values. Unlisted shares show a range with source and date.
+- NRI estimates are indicative base tax calculations. Rule records carry effective dates. Short-term rates depend on the taxpayer. [Income Tax Department](https://www.incometaxindia.gov.in/en/sale-of-shares)
+- The prototype is private. No email delivery, orders, payments or public deployment are configured.
+
+## Checks
+
+Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build`. Unit tests use PGlite for RLS and do not need Docker. For browser checks, install Chromium with `pnpm exec playwright install chromium`, then run `pnpm test:e2e` against the seeded build. Set `E2E_BROWSER_CHANNEL=chrome` to use installed Chrome. Set `E2E_WRITES=true` for the sample import and notes flow, and `E2E_FULL_WALK=true` for full desktop and mobile page checks.
