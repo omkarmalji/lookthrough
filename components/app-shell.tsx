@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, CalendarDays, ChartPie, FileText, FolderUp, Layers3, LineChart, LogOut, Menu, Moon, Newspaper, Settings, Sun, Users, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChartPie, FileText, FolderUp, Globe, Layers3, LineChart, LogOut, Menu, Moon, Newspaper, Settings, Sun, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { signInDemo, signOut } from "@/app/(auth)/login/actions";
@@ -17,6 +17,7 @@ export function AppShell({ children, name, firm, demo, publicDemo, admin, protot
   const primary = [
     { href: "/app", label: "Today", icon: Newspaper },
     { href: "/app/events", label: "Events", icon: CalendarDays },
+    { href: "/app/global", label: "Global", icon: Globe },
     { href: "/app/portfolio", label: "Portfolio", icon: Wallet },
     { href: "/app/exposure", label: "Exposure", icon: ChartPie },
   ];

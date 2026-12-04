@@ -3,10 +3,12 @@ import { ArrowRight, FileText } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth/session";
 import { DISCLAIMER } from "@/lib/compliance/disclaimer";
 import { getToday } from "@/lib/db/queries/events";
+import { getGlobalMarkets } from "@/lib/db/queries/global";
 import { dailySummary } from "@/lib/events/summary";
 import { formatLongDate } from "@/lib/format/dates";
 import { ImpactCard } from "@/components/cards/impact-card";
 import { RecentEvents } from "@/components/cards/recent-events";
+import { MarketStrip } from "@/components/global/market-tiles";
 import { buttonVariants } from "@/components/ui/button";
 import { updateCard } from "./card-actions";
 
@@ -14,7 +16,10 @@ export const metadata = { title: "Today" };
 
 export default async function Today() {
   const workspace = await requireWorkspace();
-  const data = await getToday(workspace);
+  const [data, markets] = await Promise.all([
+    getToday(workspace),
+    getGlobalMarkets(workspace, { codes: ["DFEDTARU", "DFEDTARL", "SP500", "NASDAQCOM", "NIKKEI225", "DCOILBRENTEU", "DEXINUS", "VIXCLS"] }),
+  ]);
   const firm = workspace.org.type !== "individual";
   return <>
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b pb-6">
@@ -24,6 +29,7 @@ export default async function Today() {
       </div>
       <Link href="/app/briefing" className={buttonVariants({ variant: "outline", className: "min-h-9" })}><FileText aria-hidden /> Daily briefing</Link>
     </header>
+    <MarketStrip tiles={markets} />
     {data.cards.length > 0 ? <section aria-labelledby="impact-title" className="mb-8">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="impact-title" className="font-serif text-2xl">Impact cards</h2>
