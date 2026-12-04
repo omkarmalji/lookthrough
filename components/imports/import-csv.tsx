@@ -150,7 +150,8 @@ export function ImportCsv({ firm, clients }: { firm: boolean; clients: { id: str
           {firm && <td className="py-2 pr-3">{row.client || target || "Choose client"}</td>}
           {template && <td className="py-2 pr-3">{row.account}</td>}
           <td className="py-2 pr-2"><InstrumentCell row={row} template={template} update={(patch) => update(row.line, patch)} /></td>
-          <td className="num py-2 text-right" title={formatInr(row.valueInr)}>{formatInrShort(row.valueInr)}</td>
+          <td className="num py-2 text-right" title={formatInr(row.valueInr)}>{formatInrShort(row.valueInr)}
+            {row.currency && <span className="block text-xs text-muted-foreground">{row.currency} {row.currencyValue?.toLocaleString("en-IN")} at ₹{row.fxRate}</span>}</td>
         </tr>)}</tbody>
       </table></div>
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{template

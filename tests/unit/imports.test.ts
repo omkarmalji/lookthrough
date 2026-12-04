@@ -36,6 +36,26 @@ describe("holdings input", () => {
     expect(result.rows[0]).toMatchObject({ symbol: "INE040A01034", label: "HDFC Bank Ltd", client: "Alpha" });
   });
 
+  it("keeps rupees primary for foreign currency holdings", () => {
+    const fxHead = `${head},ISIN or symbol,Client,Currency,Current value (currency),FX rate (INR)`;
+    const result = parseHoldingsCsv(`${fxHead}
+Paasa,Vanguard S&P 500 ETF,US stock / ETF,,,5.5,,,,,VOO,,USD,3537.82,88
+Paasa,US dollar cash,Cash,"1,12,568.72",,,,,,,,,usd,1279.19,88
+Paasa,Bad rate,Cash,1000,,,,,,,,,USD,10,
+Paasa,Mismatch,Cash,5000,,,,,,,,,USD,10,88
+Demat,Rupee fund,Equity fund,100,,,,,,,,,,10,
+`);
+    expect(result.rows.map((row) => [row.label, row.valueInr, row.currency, row.currencyValue, row.fxRate])).toEqual([
+      ["Vanguard S&P 500 ETF", 311328.16, "USD", 3537.82, 88],
+      ["US dollar cash", 112568.72, "USD", 1279.19, 88],
+    ]);
+    expect(result.errors).toEqual([
+      expect.stringMatching(/^Row 4: a USD holding needs/),
+      expect.stringMatching(/^Row 5: Current value \(INR\) 5000 is not 10 USD at 88, which is 880/),
+      expect.stringMatching(/^Row 6: leave Current value \(currency\)/),
+    ]);
+  });
+
   it("rejects sample rows, unknown types, bad dates, abbreviations, repeats and unknown columns", () => {
     const rows = [
       "Demat,SAMPLE Equity fund,Equity fund,100,,,,,,",

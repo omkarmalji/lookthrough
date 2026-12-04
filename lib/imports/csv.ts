@@ -23,6 +23,10 @@ export const importRow = z.object({
   label: z.string().trim().min(1).max(180).optional(),
   kind: z.enum(holdingKinds).optional(),
   sector: z.string().trim().max(160).optional(),
+  // Foreign currency holdings: INR stays the primary value; these explain how it was derived.
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  currencyValue: z.number().nonnegative().optional(),
+  fxRate: z.number().positive().optional(),
 });
 
 export const brokers = ["Generic", "Zerodha", "Groww", "CAS", "Template"] as const;
@@ -51,6 +55,7 @@ function numeric(text: string | undefined): number | null {
 export const templateColumns = [
   "Account", "Investment", "Investment type", "Current value (INR)", "Amount invested (INR)", "Units",
   "Owner", "Sector", "Notes", "Statement date", "ISIN or symbol", "Client",
+  "Currency", "Current value (currency)", "FX rate (INR)",
 ] as const;
 
 /** Investment type labels accepted in the template, in the order the instructions list them. */
@@ -94,7 +99,13 @@ const templateFields: Record<string, string> = {
   amount_invested_inr: "cost", amount_invested: "cost",
   units: "units", owner: "owner", sector: "sector", notes: "note", statement_date: "date",
   isin_or_symbol: "symbol", isin: "symbol", symbol: "symbol", client: "client", client_name: "client",
+  currency: "currency", original_currency: "currency",
+  current_value_currency: "fxvalue", value_in_currency: "fxvalue", original_value: "fxvalue",
+  fx_rate_inr: "fxrate", fx_rate: "fxrate", inr_per_unit: "fxrate",
 };
+
+/** A foreign amount converted at the given rupees per unit, to the paisa. */
+export const toInr = (amount: number, rate: number) => Math.round(amount * rate * 100) / 100;
 
 function isTemplate(fields: string[]) {
   return fields.includes("investment_type") && fields.some((key) => templateFields[key] === "value");
@@ -126,7 +137,25 @@ function parseTemplate(records: Record<string, string>[], fields: string[], erro
     if (/^SAMPLE\b/i.test(record.name)) return fail("replace the sample investment with real client data.");
     const kind = investmentKind(record.type);
     if (!kind) return fail(`"${record.type}" is not a supported investment type. Use a type listed in the instructions.`);
-    const value = templateAmount(record.value), cost = templateAmount(record.cost), units = templateAmount(record.units);
+    let value = templateAmount(record.value);
+    const cost = templateAmount(record.cost), units = templateAmount(record.units);
+    const currency = (record.currency || "INR").toUpperCase();
+    let fx: { currency: string; currencyValue: number; fxRate: number } | undefined;
+    if (!/^[A-Z]{3}$/.test(currency)) return fail("Currency must be a three letter code such as USD, or blank for rupees.");
+    if (currency === "INR") {
+      if (record.fxvalue || record.fxrate) return fail("leave Current value (currency) and FX rate (INR) blank for rupee holdings.");
+    } else {
+      const foreign = templateAmount(record.fxvalue), rate = templateAmount(record.fxrate);
+      if (foreign === null || foreign === "invalid" || rate === null || rate === "invalid" || rate === 0) {
+        return fail(`a ${currency} holding needs Current value (currency) and FX rate (INR, rupees per ${currency}) as plain numbers.`);
+      }
+      const converted = toInr(foreign, rate);
+      if (value === null) value = converted;
+      else if (value !== "invalid" && Math.abs(value - converted) > 1) {
+        return fail(`Current value (INR) ${value} is not ${foreign} ${currency} at ${rate}, which is ${converted}. Leave it blank to have it calculated.`);
+      }
+      fx = { currency, currencyValue: foreign, fxRate: rate };
+    }
     if (value === null || value === "invalid") return fail("enter Current value (INR) as a plain number, without formulas or lakh and crore abbreviations.");
     if (cost === "invalid" || units === "invalid") return fail("Amount invested and Units must be plain numbers or left blank.");
     if (units === 0) return fail("Units must be more than zero, or left blank.");
@@ -141,14 +170,14 @@ function parseTemplate(records: Record<string, string>[], fields: string[], erro
       quantity: units, valueInr: value, acquiredOn: null, asOf: record.date || undefined,
       // Amount invested is a total. Per unit cost is only known when units are given; a blank cost stays unknown.
       avgCost: cost !== null && units !== null ? cost / units : null,
-      account: record.account, label: record.name, kind, sector: record.sector || undefined,
+      account: record.account, label: record.name, kind, sector: record.sector || undefined, ...fx,
     });
     return result.success ? [result.data] : fail("a name or value is too long.");
   });
 }
 
 export function parseHoldingsCsv(content: string) {
-  const parsed = Papa.parse<Record<string, string>>(content.replace(/^﻿/, ""), { header: true, skipEmptyLines: "greedy", transformHeader: header });
+  const parsed = Papa.parse<Record<string, string>>(content.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: "greedy", transformHeader: header });
   const fields = parsed.meta.fields ?? [];
   const source: Broker = isTemplate(fields) ? "Template" : fields.includes("symbol_or_isin") ? "Generic"
     : fields.some((key) => ["stock_name", "stock_symbol", "groww_symbol", "average_buy_price"].includes(key)) ? "Groww"
