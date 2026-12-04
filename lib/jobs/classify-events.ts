@@ -8,6 +8,9 @@ import { classifySystemPrompt, classifyUserPrompt } from "@/lib/llm/prompts/clas
 import { EventClassification } from "@/lib/llm/schemas";
 import { safeFact } from "@/lib/llm/templates";
 
+// Symbols that are also everyday headline words ("BSE" the exchange, "OIL" the commodity). Their names still match.
+const AMBIGUOUS_SYMBOLS = new Set(["BSE", "OIL"]);
+
 const score = (n: number) => Math.max(1, Math.min(3, Math.round(n)));
 
 export async function classifyEvents() {
@@ -41,7 +44,7 @@ export async function classifyEvents() {
     for (const item of universe) {
       const name = item.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
       if ((raw?.symbol && raw.symbol === item.nseSymbol) || (raw?.bseCode && raw.bseCode === item.bseCode) ||
-          (item.nseSymbol && item.nseSymbol.length >= 3 && tokens.has(item.nseSymbol)) ||
+          (item.nseSymbol && item.nseSymbol.length >= 3 && !AMBIGUOUS_SYMBOLS.has(item.nseSymbol) && tokens.has(item.nseSymbol)) ||
           (name.length >= 5 && ` ${title} `.includes(` ${name} `))) found.add(item.id);
     }
     for (const entity of modelResult?.entities ?? []) {

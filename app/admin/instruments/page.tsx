@@ -1,6 +1,6 @@
-import { and, ilike, isNull, or } from "drizzle-orm";
+import { and, ilike, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { instruments } from "@/lib/db/schema";
+import { holdings, instrumentConstituents, instruments } from "@/lib/db/schema";
 import { requireAdmin } from "@/lib/auth/session";
 import { assetLabels } from "@/lib/format/asset-labels";
 import { istDateString } from "@/lib/format/dates";
@@ -22,7 +22,11 @@ export default async function Instruments({ searchParams }: PageProps<"/admin/in
     db.select().from(instruments).where(and(isNull(instruments.ownerOrgId), search ? or(
       ilike(instruments.name, match), ilike(instruments.isin, match), ilike(instruments.nseSymbol, match), ilike(instruments.amfiCode, match),
     ) : undefined)).orderBy(instruments.name).limit(150),
-    db.query.instruments.findMany({ where: (item, { eq }) => and(eq(item.type, "mf"), isNull(item.ownerOrgId)), orderBy: instruments.name }),
+    // Every AMFI scheme is in the master; offer the funds clients hold or that already have a disclosure.
+    db.query.instruments.findMany({ where: (item, { eq }) => and(eq(item.type, "mf"), isNull(item.ownerOrgId), or(
+      sql`exists (select 1 from ${holdings} h where h.instrument_id = ${item.id})`,
+      sql`exists (select 1 from ${instrumentConstituents} c where c.parent_instrument_id = ${item.id})`,
+    )), orderBy: instruments.name, limit: 1000 }),
   ]);
   return <>
     <PageHeading title="Instruments" description="Shared security identifiers and mutual fund disclosures." />

@@ -2,30 +2,45 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import { clients, factors, holdings, instrumentConstituents, instrumentFactorExposures, instruments, portfolios, prices, unlistedQuotes } from "@/lib/db/schema";
 import { tagsByInstrument } from "@/lib/engine/exposure";
-import { latestConstituents, lookThrough } from "@/lib/engine/lookthrough";
+import { latestConstituents, lookThrough, MAX_DEPTH } from "@/lib/engine/lookthrough";
 import { istDateString } from "@/lib/format/dates";
 import { flags } from "@/lib/env";
 import { samplePortfolioName } from "@/lib/auth/demo";
 
 export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: boolean) {
-  const [people, positions, universe, allFactors] = await Promise.all([
+  const visible = or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId));
+  const [people, positions, allFactors] = await Promise.all([
     db.select().from(clients).where(eq(clients.orgId, orgId)).orderBy(asc(clients.name)),
     db.select({ holding: holdings, portfolio: portfolios, instrument: instruments })
       .from(holdings)
       .innerJoin(portfolios, and(eq(portfolios.id, holdings.portfolioId), eq(portfolios.orgId, holdings.orgId)))
       .innerJoin(instruments, eq(instruments.id, holdings.instrumentId))
-      .where(and(eq(holdings.orgId, orgId), or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId)))),
-    db.select().from(instruments).where(or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId))),
+      .where(and(eq(holdings.orgId, orgId), visible)),
     db.select().from(factors),
   ]);
-  const ids = universe.map((instrument) => instrument.id);
   const positionIds = [...new Set(positions.map(({ instrument }) => instrument.id))];
+  // The master holds every listed security and fund, so load only held instruments and what they look through to.
+  const universe = positions.map(({ instrument }) => instrument);
+  const links: (typeof instrumentConstituents.$inferSelect)[] = [];
+  const seen = new Set(positionIds);
+  let frontier = positionIds;
+  for (let depth = 0; depth < MAX_DEPTH && frontier.length; depth++) {
+    const found = await db.select({ link: instrumentConstituents, child: instruments }).from(instrumentConstituents)
+      .innerJoin(instruments, eq(instruments.id, instrumentConstituents.childInstrumentId))
+      .where(and(inArray(instrumentConstituents.parentInstrumentId, frontier), visible));
+    links.push(...found.map(({ link }) => link));
+    frontier = [];
+    for (const { child } of found) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      universe.push(child);
+      frontier.push(child.id);
+    }
+  }
+  const ids = [...seen];
   const allowed = demoPricing ? ["demo"] : flags.unlicensedPrices() ? ["amfi", "yahoo"] : ["amfi"];
   const today = istDateString();
-  const [links, tags, latest, quotes] = await Promise.all([
-    ids.length ? db.select().from(instrumentConstituents).where(and(
-      inArray(instrumentConstituents.parentInstrumentId, ids), inArray(instrumentConstituents.childInstrumentId, ids),
-    )) : [],
+  const [tags, latest, quotes] = await Promise.all([
     ids.length ? db.select().from(instrumentFactorExposures).where(inArray(instrumentFactorExposures.instrumentId, ids)) : [],
     positionIds.length ? db.selectDistinctOn([prices.instrumentId]).from(prices).where(and(
       inArray(prices.instrumentId, positionIds), inArray(prices.source, allowed), sql`${prices.date} <= ${today}`,

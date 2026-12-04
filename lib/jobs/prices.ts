@@ -1,6 +1,6 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { holdings, instruments, prices } from "@/lib/db/schema";
+import { holdings, instrumentConstituents, instruments, prices } from "@/lib/db/schema";
 import { flags } from "@/lib/env";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { AmfiNavProvider } from "@/lib/prices/amfi";
@@ -19,7 +19,11 @@ async function store(rows: InstrumentClose[]) {
 }
 
 export async function refreshAmfi() {
-  const mappings = await getDb().select().from(instruments).where(eq(instruments.type, "mf"));
+  // The master lists every AMFI scheme; only funds someone holds or looks through need NAVs.
+  const mappings = await getDb().select().from(instruments).where(and(inArray(instruments.type, ["mf", "etf"]), or(
+    sql`exists (select 1 from ${holdings} h where h.instrument_id = ${instruments.id})`,
+    sql`exists (select 1 from ${instrumentConstituents} c where c.parent_instrument_id = ${instruments.id})`,
+  )));
   const day = istDateString();
   const rows = await new AmfiNavProvider(mappings).getCloses(mappings.map((item) => item.id), addDaysIso(day, -7), day);
   return { prices: await store(rows) };

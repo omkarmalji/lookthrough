@@ -42,6 +42,7 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 
 ## Jobs and imports
 
+- `pnpm jobs:run sync-instruments` loads every NSE listed equity, NSE ETF and AMFI scheme into the shared instrument list (Vercel Cron repeats it weekly). Run it once on a new database before importing real statements.
 - `pnpm jobs:run run-all` runs the same chain as Admin. Run one job with `pnpm jobs:run match-events`.
 - Matching writes template cards first and then rewrites the most visible ones with the model (firm cards, newest events, largest exposures). `pnpm cards:narrate [limit]` rewrites more template cards in batches and waits out free tier rate limits.
 - `pnpm jobs:watch` runs the schedules in Asia/Kolkata. Jobs record partial source failures and keep the chain moving.
