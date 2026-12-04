@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ExposureBar } from "@/components/cards/exposure-bar";
 import { EmptyState } from "@/components/page-heading";
 import type { ClientPortfolio } from "@/lib/db/queries/client-views";
 import { assetLabels } from "@/lib/format/asset-labels";
@@ -10,6 +9,7 @@ import { stripDashes } from "@/lib/compliance/guard";
 import { requireWorkspace } from "@/lib/auth/session";
 import { getNriData } from "@/lib/db/queries/nri";
 import { NriPosition } from "./nri-position";
+import { HoldingsTable, type HoldingRow } from "./holdings-table";
 
 export async function Holdings({ data }: { data: ClientPortfolio }) {
   const { client, rows, quotes, exposure } = data;
@@ -47,34 +47,18 @@ export async function Holdings({ data }: { data: ClientPortfolio }) {
         <Link href={`/app/events/${event.id}`} className="text-brand hover:underline">{stripDashes(event.title)}</Link><span className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(event.at)}</span>
       </li>)}</ul>
     </section>}
-    <div className="space-y-5">
-      {totals.map(({ type, group, total }) => <section key={type} className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5"><h2 className="font-serif text-2xl">{assetLabels[type]}</h2><p className="num text-sm" title={formatInr(total)}>{formatInrShort(total)}</p></div>
-        <ExposureBar value={percentage(total)} className="mx-4 mt-3 sm:mx-5" />
-        <div className="overflow-x-auto px-4 pb-2 sm:px-5" tabIndex={0} role="region" aria-label={assetLabels[type]}>
-          <table className="mt-2 w-full min-w-[510px] text-left text-sm">
-            <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2">Holding</th><th scope="col" className="py-2 pl-3">As of</th>
-              {nri && <th scope="col" className="py-2 pl-3">NRI route</th>}<th scope="col" className="py-2 pl-3 text-right">Value / Weight</th></tr></thead>
-            <tbody className="divide-y">{group.map(({ holding, portfolio, instrument, valueInr, asOf }) => {
-              const indications = quotes.filter((quote) => quote.instrumentId === instrument.id);
-              const isUnlisted = instrument.type === "unlisted_equity";
-              return <tr key={holding.id}>
-                <td className="py-3">
-                  <p className="font-medium">{stripDashes(instrument.name)}</p>
-                  <p className="mt-1 text-xs capitalize text-muted-foreground">{portfolio.source.replaceAll("_", " ")}</p>
-                  {isUnlisted && (indications.length > 1 ? <>
-                    <p className="mt-1 text-xs text-muted-foreground">Per share: {formatInr(indications[0].price)} to {formatInr(indications.at(-1)?.price)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{indications.map((q) => `${stripDashes(q.sourceName)} (${formatDate(q.observedOn)})`).join(" · ")}</p>
-                  </> : <p className="mt-1 text-xs text-muted-foreground">No price band available</p>)}
-                </td>
-                <td className="whitespace-nowrap py-3 pl-3 text-xs text-muted-foreground">{formatDate(asOf)}</td>
-                {nri && <td className="align-top py-3 pl-3 text-xs text-muted-foreground"><NriPosition holding={holding} rule={nriData?.rules[instrument.type]} today={today} unlisted={isUnlisted} /></td>}
-                <td className="whitespace-nowrap py-3 pl-3 text-right"><p className="num" title={formatInr(valueInr)}>{formatInrShort(valueInr)}</p><p className="num text-xs text-muted-foreground">{formatPct(percentage(valueInr))}</p></td>
-              </tr>;
-            })}</tbody>
-          </table>
-        </div>
-      </section>)}
-    </div>
+    <HoldingsTable nri={nri} rows={rows.map(({ holding, portfolio, instrument, valueInr, asOf }): HoldingRow => {
+      const indications = quotes.filter((quote) => quote.instrumentId === instrument.id);
+      const isUnlisted = instrument.type === "unlisted_equity";
+      return {
+        id: holding.id, name: stripDashes(instrument.name), type: instrument.type, typeLabel: assetLabels[instrument.type],
+        account: stripDashes(portfolio.name), asOf, valueInr, pct: percentage(valueInr),
+        notes: !isUnlisted ? [] : indications.length > 1 ? [
+          `Per share: ${formatInr(indications[0].price)} to ${formatInr(indications.at(-1)?.price)}`,
+          indications.map((q) => `${stripDashes(q.sourceName)} (${formatDate(q.observedOn)})`).join(" · "),
+        ] : ["No price band available"],
+        extra: nri ? <NriPosition holding={holding} rule={nriData?.rules[instrument.type]} today={today} unlisted={isUnlisted} /> : undefined,
+      };
+    })} />
   </>;
 }
