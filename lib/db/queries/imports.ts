@@ -19,26 +19,74 @@ export async function importTargets(scope: Scope) {
   });
 }
 
+export const privateInstrumentKey = (name: string, kind: string) => `${kind}\u0000${name.trim().toLowerCase()}`;
+
+/**
+ * Finds or creates the workspace's private instruments for template rows that are not in the
+ * shared master (cash, bonds, unlisted, PMS, AIF, or a listed name the user chose to keep private).
+ * Instruments are writable only by the table owner, so this runs on the raw connection and must
+ * be called only after requireWorkspace() verified membership of scope.org.
+ */
+type PrivateItem = { name: string; kind: typeof instruments.$inferInsert.type; sector?: string };
+
+export async function ensurePrivateInstruments(scope: Scope, items: PrivateItem[]) {
+  if (!items.length) return new Map<string, string>();
+  return getDb().transaction((tx) => ensurePrivate(tx, scope.org.id, items));
+}
+
+/** Raw connection transaction only (instruments are not writable by the authenticated role). Exported for tests. */
+export async function ensurePrivate(tx: Tx, orgId: string, items: PrivateItem[]) {
+  const wanted = new Map(items.map((item) => [privateInstrumentKey(item.name, item.kind), item]));
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 3))`);
+  const owned = await tx.select({ id: instruments.id, name: instruments.name, type: instruments.type }).from(instruments)
+    .where(and(eq(instruments.ownerOrgId, orgId), inArray(sql`lower(${instruments.name})`, [...wanted.values()].map((item) => item.name.trim().toLowerCase()))));
+  const ids = new Map<string, string>();
+  for (const row of owned) {
+    const key = privateInstrumentKey(row.name, row.type);
+    if (wanted.has(key) && !ids.has(key)) ids.set(key, row.id);
+  }
+  const missing = [...wanted].filter(([key]) => !ids.has(key));
+  if (missing.length) {
+    const created = await tx.insert(instruments).values(missing.map(([, item]) => ({
+      name: item.name.trim(), type: item.kind, sector: item.sector || null, ownerOrgId: orgId,
+    }))).returning({ id: instruments.id, name: instruments.name, type: instruments.type });
+    for (const row of created) ids.set(privateInstrumentKey(row.name, row.type), row.id);
+  }
+  return ids;
+}
+
+function portfolioName(source: Broker, row: ImportRow) {
+  if (source === "CAS") return "CAS statement";
+  if (source === "Template") return row.account ?? "Holdings";
+  return `${source} holdings CSV`;
+}
+
 export async function writeHoldingsCsv(scope: Scope, source: Broker, rows: (ImportRow & { instrumentId: string })[]) {
-  return withUser(scope.user.id, async (tx) => {
-    const orgId = scope.org.id;
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 3))`);
-    const ids = [...new Set(rows.map((row) => row.instrumentId))];
-    const matches = await tx.select({ id: instruments.id }).from(instruments).where(and(inArray(instruments.id, ids), visibleInstrument(orgId)));
-    if (matches.length !== ids.length) return false;
-    const today = istDateString();
-    const individual = scope.org.type === "individual";
-    const people = await tx.query.clients.findMany({ where: eq(clients.orgId, orgId) });
-    const initialClient = people.length === 1 ? people[0] : undefined;
-    const peopleByName = new Map(people.map((client) => [client.name.toLowerCase(), client]));
-    const group = Map.groupBy(rows, (row) => individual || !row.client ? initialClient?.name.toLowerCase() ?? "" : row.client.toLowerCase());
-    if (group.has("")) return false;
-    for (const [key, positions] of group) {
-      const existing = peopleByName.get(key);
-      const [person] = existing ? [existing] : await tx.insert(clients).values({ orgId, name: positions[0].client }).returning();
-      const portfolioSource = source === "CAS" ? "cas" : "broker_csv";
-      const statementDate = source === "CAS" ? positions.flatMap((row) => row.asOf ? [row.asOf] : []).sort().at(-1) ?? today : today;
-      const name = source === "CAS" ? "CAS statement" : `${source} holdings CSV`;
+  return withUser(scope.user.id, (tx) => writeHoldings(tx, scope, source, rows));
+}
+
+/** Runs inside a user scoped transaction so RLS checks every write. Exported for tests. */
+export async function writeHoldings(tx: Tx, scope: Scope, source: Broker, rows: (ImportRow & { instrumentId: string })[]) {
+  const orgId = scope.org.id;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${orgId}, 3))`);
+  const ids = [...new Set(rows.map((row) => row.instrumentId))];
+  const matches = await tx.select({ id: instruments.id }).from(instruments).where(and(inArray(instruments.id, ids), visibleInstrument(orgId)));
+  if (matches.length !== ids.length) return false;
+  const today = istDateString();
+  const dated = source === "CAS" || source === "Template";
+  const individual = scope.org.type === "individual";
+  const people = await tx.query.clients.findMany({ where: eq(clients.orgId, orgId) });
+  const initialClient = people.length === 1 ? people[0] : undefined;
+  const peopleByName = new Map(people.map((client) => [client.name.toLowerCase(), client]));
+  const group = Map.groupBy(rows, (row) => individual || !row.client ? initialClient?.name.toLowerCase() ?? "" : row.client.toLowerCase());
+  if (group.has("")) return false;
+  const portfolioSource = source === "CAS" ? "cas" : "broker_csv";
+  for (const [key, clientRows] of group) {
+    const existing = peopleByName.get(key);
+    const [person] = existing ? [existing] : await tx.insert(clients).values({ orgId, name: clientRows[0].client }).returning();
+    // One snapshot per account (template) or per broker file; only snapshots present in this file are replaced.
+    for (const [name, positions] of Map.groupBy(clientRows, (row) => portfolioName(source, row))) {
+      const statementDate = dated ? positions.flatMap((row) => row.asOf ? [row.asOf] : []).sort().at(-1) ?? today : today;
       const [old] = await tx.select({ id: portfolios.id }).from(portfolios).where(and(
         eq(portfolios.orgId, orgId), eq(portfolios.clientId, person.id), eq(portfolios.source, portfolioSource), eq(portfolios.name, name),
       )).limit(1);
@@ -51,11 +99,11 @@ export async function writeHoldingsCsv(scope: Scope, source: Broker, rows: (Impo
       }
       await tx.insert(holdings).values(positions.map((row) => ({
         orgId, portfolioId: portfolio.id, instrumentId: row.instrumentId, quantity: row.quantity, avgCost: row.avgCost,
-        valueInr: row.valueInr, asOf: source === "CAS" ? row.asOf ?? statementDate : today, acquiredOn: row.acquiredOn,
+        valueInr: row.valueInr, asOf: dated ? row.asOf ?? statementDate : today, acquiredOn: row.acquiredOn,
       })));
     }
-    return true;
-  });
+  }
+  return true;
 }
 
 async function writeConstituents(tx: Tx, orgId: string, parentInstrumentId: string, asOf: string, rows: z.infer<typeof constituentInput>[]) {

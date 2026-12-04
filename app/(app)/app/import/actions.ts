@@ -5,10 +5,10 @@ import { z } from "zod";
 import { requireWorkspace } from "@/lib/auth/session";
 import { withUser } from "@/lib/db/client";
 import { instrumentType } from "@/lib/db/schema";
-import { writeHoldingsCsv, saveManualPosition } from "@/lib/db/queries/imports";
+import { ensurePrivateInstruments, privateInstrumentKey, writeHoldingsCsv, saveManualPosition } from "@/lib/db/queries/imports";
 import { matchWorkspace } from "@/lib/jobs/match-events";
-import { mapRows, searchInstrument } from "@/lib/imports/mapping";
-import { brokers, importRow, parseHoldingsCsv, type Review } from "@/lib/imports/csv";
+import { mapRows, mapTemplateRows, searchInstrument } from "@/lib/imports/mapping";
+import { brokers, importRow, MAX_ROWS, parseHoldingsCsv, type Review } from "@/lib/imports/csv";
 import { parseConstituents } from "@/lib/imports/constituents";
 import { generateStructured, models, llmAvailable } from "@/lib/llm/client";
 import { EXTRACT_SYSTEM, extractUserPrompt } from "@/lib/llm/prompts/extract";
@@ -20,9 +20,13 @@ export async function reviewCsv(form: FormData): Promise<Review> {
   const { user, org } = await requireWorkspace();
   const file = form.get("file");
   if (!(file instanceof File) || !file.size || file.size > 750_000) return { source: "Generic", rows: [], errors: ["Choose a CSV under 750 KB."] };
-  const { source, rows, errors } = parseHoldingsCsv(await file.text());
+  let content: string;
+  // Excel's default CSV on Windows is not UTF-8; decoding it loosely would garble rupee signs and names.
+  try { content = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()); }
+  catch { return { source: "Generic", rows: [], errors: ["Save the file as CSV UTF-8 (in Excel: Save As, CSV UTF-8), then upload it again."] }; }
+  const { source, rows, errors } = parseHoldingsCsv(content);
   if (!rows.length && !errors.length) errors.push("This file has no holdings.");
-  const mapped = await withUser(user.id, (tx) => mapRows(tx, org.id, rows));
+  const mapped = await withUser(user.id, (tx) => source === "Template" ? mapTemplateRows(tx, org.id, rows) : mapRows(tx, org.id, rows));
   return { source, rows: mapped, errors };
 }
 
@@ -62,14 +66,22 @@ export async function reviewCas(form: FormData): Promise<Review> {
 export async function confirmImport(values: unknown) {
   const workspace = await requireWorkspace();
   const result = z.object({
-    source: z.enum(brokers), rows: z.array(importRow.extend({ instrumentId: z.uuid() })).min(1).max(500),
-  }).refine((input) => input.rows.every((row) => !row.asOf || row.asOf <= istDateString())).safeParse(values);
+    source: z.enum(brokers),
+    rows: z.array(importRow.extend({ instrumentId: z.uuid().optional(), private: z.boolean().optional() })).min(1).max(MAX_ROWS),
+  }).refine((input) => input.rows.every((row) => !row.asOf || row.asOf <= istDateString()))
+    .refine((input) => input.rows.every((row) => row.instrumentId || (input.source === "Template" && row.private && row.kind && row.label)))
+    .refine((input) => input.source === "Template" || input.rows.every((row) => row.quantity !== null))
+    .safeParse(values);
   if (!result.success) return { ok: false, message: "Review the rows and match every instrument before confirming." };
-  const saved = await writeHoldingsCsv(workspace, result.data.source, result.data.rows);
+  const kept = result.data.rows.filter((row) => !row.instrumentId);
+  const created = await ensurePrivateInstruments(workspace, kept.map((row) => ({ name: row.label!, kind: row.kind!, sector: row.sector })));
+  const rows = result.data.rows.map((row) => ({ ...row, instrumentId: row.instrumentId ?? created.get(privateInstrumentKey(row.label!, row.kind!))! }));
+  const saved = await writeHoldingsCsv(workspace, result.data.source, rows);
   if (!saved) return { ok: false, message: "Provide a client name for each row and select instruments visible to your workspace." };
   await matchWorkspace(workspace.org.id, false);
   revalidatePath("/app", "layout");
-  return { ok: true, message: `Imported ${result.data.rows.length} holdings. Portfolio exposure is up to date.` };
+  const privateNote = created.size ? ` ${created.size} kept as private instruments.` : "";
+  return { ok: true, message: `Imported ${rows.length} holdings.${privateNote} Portfolio exposure is up to date.` };
 }
 
 function optionalNumber(value: FormDataEntryValue | null) {

@@ -38,7 +38,7 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 3. Open **Clients → Heatmap**. Clients are sorted by total exposure, so the mandate clusters (banks, technology, healthcare, energy) stand out. Select a cell to open that client card.
 4. Open **Exposure** for one client: the sector treemap (select a sector to zoom), the look-through flow from funds and PMS to companies, factor bars and the concentration table.
 5. Open **Events → Create scenario**. Type "Brent crude up 9% on Middle East escalation" and a line of detail, select **Fill factors with AI**, review the picks and save. New cards appear at once; AI summaries replace the template text within a minute.
-6. Open **Import holdings**, download the template, and enter two sample client names with symbols such as `HDFCBANK` and `INFY`. Review the mapping and totals, then confirm.
+6. Open **Import holdings**, download the holdings template (the same columns as the PMS back office template), fill two rows such as `HDFC Bank Ltd` as a Stock and a Cash balance, then review the matches, suggestions and private instruments, and confirm.
 
 ## Jobs and imports
 
@@ -47,6 +47,7 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 - `pnpm jobs:watch` runs the schedules in Asia/Kolkata. Jobs record partial source failures and keep the chain moving.
 - POST to `/api/jobs/<job>` with `Authorization: Bearer <JOBS_SECRET>` if you configure an external scheduler. The example secret leaves this endpoint disabled.
 - CSV confirmation replaces the prior snapshot for the same client and broker. Generic files can contain multiple clients. Enter a dedicated client when a broker file omits names.
+- The holdings template (Account, Investment, Investment type, Current value (INR), Amount invested (INR), Units, Owner, Sector, Notes, Statement date, plus optional ISIN or symbol and Client) imports files filled for the PMS back office unchanged. **Copy AI instructions** on the import page gives an AI the rules for filling it from statements. Each account becomes its own snapshot, and confirming replaces only the accounts in the file. Amount invested is a total, so per unit cost is stored only when Units is given. Owner and Notes are not stored.
 - For CAS, create a virtual environment with `python -m venv .venv` and install `api/requirements.txt` with its Python. Run `pnpm dev:all` or run `pnpm dev:cas` beside the web app. CAS takes original issuer PDFs up to 5 MB and returns holdings for review without saving the PDF or password. [CASParser formats](https://github.com/codereverser/casparser#supported-inputs)
 
 ## Sample data and limits

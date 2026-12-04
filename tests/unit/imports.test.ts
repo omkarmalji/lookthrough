@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseHoldingsCsv } from "@/lib/imports/csv";
+import { investmentKind, investmentTypes, parseHoldingsCsv, templateColumns } from "@/lib/imports/csv";
+import { holdingsAiInstructions, holdingsExampleCsv, holdingsTemplateCsv } from "@/lib/imports/template";
+import { BANNED_PATTERNS } from "@/lib/compliance/banned-patterns";
 import { parseConstituents } from "@/lib/imports/constituents";
 
 describe("holdings input", () => {
@@ -16,6 +18,68 @@ describe("holdings input", () => {
     expect(groww.source).toBe("Groww");
     expect(groww.rows).toHaveLength(1);
     expect(groww.errors).toHaveLength(1);
+  });
+
+  const head = "Account,Investment,Investment type,Current value (INR),Amount invested (INR),Units,Owner,Sector,Notes,Statement date";
+
+  it("reads the PMS holdings template unchanged, with total cost converted to per unit cost", () => {
+    const result = parseHoldingsCsv(`﻿${head}\n"Demat, joint",HDFC Bank Ltd,Stock,"1,60,000.50",150000,100,Asha,Banks,From NSDL,2026-01-31\nDemat,Liquid fund,Debt fund,50000,,,,,,\nBank,Savings,Cash,₹ 20000,,,,,,2026-01-30\n`);
+    expect(result.errors).toEqual([]);
+    expect(result.source).toBe("Template");
+    expect(result.rows[0]).toMatchObject({ account: "Demat, joint", label: "HDFC Bank Ltd", symbol: "HDFC Bank Ltd", kind: "equity_listed", valueInr: 160000.5, quantity: 100, avgCost: 1500, asOf: "2026-01-31", sector: "Banks", client: "" });
+    expect(result.rows[1]).toMatchObject({ kind: "mf", quantity: null, avgCost: null, asOf: undefined });
+    expect(result.rows[2]).toMatchObject({ kind: "cash", valueInr: 20000 });
+  });
+
+  it("uses the optional ISIN and client columns", () => {
+    const result = parseHoldingsCsv(`${head},ISIN or symbol,Client\nDemat,HDFC Bank Ltd,Stock,1000,,10,,,,,INE040A01034,Alpha\n`);
+    expect(result.rows[0]).toMatchObject({ symbol: "INE040A01034", label: "HDFC Bank Ltd", client: "Alpha" });
+  });
+
+  it("rejects sample rows, unknown types, bad dates, abbreviations, repeats and unknown columns", () => {
+    const rows = [
+      "Demat,SAMPLE Equity fund,Equity fund,100,,,,,,",
+      "Demat,Fund A,Crypto,100,,,,,,",
+      "Demat,Fund B,Equity fund,100,,,,,,31-01-2026",
+      "Demat,Fund C,Equity fund,1.2L,,,,,,",
+      "Demat,Fund D,Equity fund,100,,,,,,2999-01-01",
+      "Demat,Fund E,Equity fund,100,,0,,,,",
+      "Demat,Fund F,Equity fund,100,,,,,,",
+      "Demat,fund f,Equity fund,200,,,,,,",
+    ];
+    const result = parseHoldingsCsv(`${head}\n${rows.join("\n")}\n`);
+    expect(result.rows.map((row) => row.label)).toEqual(["Fund F"]);
+    expect(result.errors.map((error) => error.slice(0, 6))).toEqual(["Row 2:", "Row 3:", "Row 4:", "Row 5:", "Row 6:", "Row 7:", "Row 9:"]);
+    expect(parseHoldingsCsv(`${head},Broker\nDemat,Fund,Equity fund,1,,,,,,,x\n`).errors[0]).toMatch(/Unknown columns: broker/);
+  });
+
+  it("maps every template investment type to an instrument kind", () => {
+    expect(Object.fromEntries(investmentTypes.map(([label]) => [label, investmentKind(label)]))).toEqual({
+      "Stock": "equity_listed", "Equity ETF": "etf", "Equity fund": "mf", "International ETF": "etf", "International fund": "mf",
+      "US stock / ETF": "other", "Gold ETF": "etf", "Gold fund": "mf", "Sovereign Gold Bond": "bond", "Silver ETF": "etf",
+      "Debt ETF": "etf", "Debt fund": "mf", "Bond / NCD": "bond", "REIT / InvIT": "other", "Structured product": "other",
+      "Unlisted shares": "unlisted_equity", "Cash": "cash", "PMS strategy": "pms_strategy", "AIF": "aif",
+    });
+    expect(investmentKind("mutual fund")).toBe("mf");
+    expect(investmentKind("Crypto")).toBeNull();
+  });
+
+  it("ships a template whose example rows must be replaced and whose instructions stay neutral", () => {
+    expect(holdingsTemplateCsv.trim().split(",")).toEqual([...templateColumns]);
+    const example = parseHoldingsCsv(holdingsExampleCsv);
+    expect(example.source).toBe("Template");
+    expect(example.rows).toEqual([]);
+    expect(example.errors.every((error) => /sample investment/.test(error))).toBe(true);
+    for (const text of [holdingsTemplateCsv, holdingsExampleCsv, holdingsAiInstructions]) {
+      expect(text).not.toMatch(/[–—]/);
+      expect(BANNED_PATTERNS.filter(({ re }) => re.test(text)).map(({ term }) => term)).toEqual([]);
+    }
+  });
+
+  it("still requires a quantity for broker files", () => {
+    const result = parseHoldingsCsv("client_name,symbol_or_isin,quantity,avg_cost,last_price,value_inr\nAlpha,INFY,,,,1000\n");
+    expect(result.rows).toEqual([]);
+    expect(result.errors).toHaveLength(1);
   });
 
   it("rejects weights over 100% and leaves uncovered weight available to the engine", () => {

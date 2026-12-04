@@ -1,7 +1,7 @@
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { instruments } from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db/client";
-import type { ImportRow, InstrumentPick, ReviewRow } from "./csv";
+import { masterKinds, type ImportRow, type InstrumentPick, type ReviewRow } from "./csv";
 
 export const visibleInstrument = (orgId: string) => or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId));
 
@@ -28,6 +28,46 @@ export async function mapInstrument(db: DbOrTx, orgId: string, name: string): Pr
   ))).orderBy(sql`case when ${instruments.isin} = ${upper} then 0
     when ${instruments.nseSymbol} = ${upper} or ${instruments.amfiCode} = ${name} then 1 else 2 end`, instruments.id).limit(1);
   return match ?? null;
+}
+
+const SUGGEST_SIMILARITY = 0.5;
+
+/** One best name match of the same kind per row, for review. Never applied without the user seeing it. */
+async function suggestInstruments(db: DbOrTx, orgId: string, items: { ord: number; name: string; kind: string }[]) {
+  if (!items.length) return new Map<number, InstrumentPick>();
+  type Found = { ord: number; id: string; name: string; isin: string | null; nse_symbol: string | null };
+  const result: unknown = await db.execute<Found>(sql`
+    select q.ord, i.id, i.name, i.isin, i.nse_symbol
+    from jsonb_to_recordset(${JSON.stringify(items)}::jsonb) as q(ord int, name text, kind text)
+    cross join lateral (
+      select c.id, c.name, c.isin, c.nse_symbol from ${instruments} c
+      where (c.owner_org_id is null or c.owner_org_id = ${orgId}) and c.type::text = q.kind
+        and c.name operator(extensions.%) q.name and extensions.similarity(c.name, q.name) >= ${SUGGEST_SIMILARITY}
+      order by extensions.similarity(c.name, q.name) desc, c.id limit 1
+    ) i`);
+  // postgres-js returns the rows; other drivers (PGlite in tests) wrap them in { rows }.
+  const found = (Array.isArray(result) ? result : (result as { rows: Found[] }).rows) as Found[];
+  return new Map(found.map((row) => [Number(row.ord), { id: row.id, name: row.name, isin: row.isin, nseSymbol: row.nse_symbol }]));
+}
+
+/**
+ * Template rows carry statement names. Exact symbol, ISIN or name matches first; then a
+ * flagged name suggestion for listed kinds; other kinds become private instruments on confirm.
+ */
+export async function mapTemplateRows(db: DbOrTx, orgId: string, rows: ImportRow[]): Promise<ReviewRow[]> {
+  const first = await mapRows(db, orgId, rows);
+  const retry = first.filter((row) => !row.instrument && row.label && row.label !== row.symbol);
+  const byLabel = new Map((await mapRows(db, orgId, retry.map((row) => ({ ...row, symbol: row.label! }))))
+    .map((row) => [row.line, row.instrument]));
+  const exact = first.map((row) => ({ ...row, instrument: row.instrument ?? byLabel.get(row.line) ?? null }));
+  const listed = exact.filter((row) => !row.instrument && row.kind && masterKinds.includes(row.kind));
+  const suggestions = await suggestInstruments(db, orgId, listed.map((row) => ({ ord: row.line, name: row.label ?? row.symbol, kind: row.kind! })));
+  return exact.map((row) => {
+    if (row.instrument || !row.kind) return row;
+    const suggestion = suggestions.get(row.line);
+    if (suggestion) return { ...row, instrument: suggestion, suggested: true };
+    return masterKinds.includes(row.kind) ? row : { ...row, private: true };
+  });
 }
 
 export async function mapRows(db: DbOrTx, orgId: string, rows: ImportRow[]): Promise<ReviewRow[]> {
