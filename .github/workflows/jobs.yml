@@ -1,0 +1,46 @@
+# Triggers Lookthrough's background jobs on the production deployment. Each call returns at once
+# (?background=1) and the job finishes on Vercel, so a run here takes seconds.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "*/30 1-17 * * *" # every 30 minutes, 07:00 to 23:30 IST: filings, regulators, news, classify, match
+    - cron: "20 */4 * * *" # every 4 hours: news on held companies
+    - cron: "40 15 * * *" # 21:10 IST: fund NAVs, macro series, factor tag suggestions
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run (news-cycle, ingest-company-news, sync-indices, prices-amfi ...)
+        default: news-cycle
+
+permissions: {}
+
+concurrency:
+  group: lookthrough-jobs-${{ github.event.schedule || 'manual' }}
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Trigger jobs
+        env:
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+          BASE_URL: ${{ vars.LOOKTHROUGH_URL || 'https://lookthrough-phi.vercel.app' }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+        run: |
+          if [ -z "$JOBS_SECRET" ]; then echo "JOBS_SECRET is not set for this repository; nothing to trigger."; exit 0; fi
+          case "$SCHEDULE" in
+            "20 */4 * * *") list="ingest-company-news" ;;
+            "40 15 * * *") list="prices-amfi ingest-macro suggest-tags" ;;
+            "") list="${INPUT_JOB:-news-cycle}" ;;
+            *) list="news-cycle" ;;
+          esac
+          for job in $list; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 30 -X POST \
+              -H "Authorization: Bearer $JOBS_SECRET" "$BASE_URL/api/jobs/$job?background=1")
+            echo "$job -> $code"
+            [ "$code" = "202" ] || exit 1
+          done

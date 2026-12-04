@@ -45,6 +45,7 @@ Without an LLM key, cards and notes use neutral templates, classification uses k
 - `pnpm jobs:run sync-instruments` loads every NSE listed equity, NSE ETF and AMFI scheme into the shared instrument list (Vercel Cron repeats it weekly). Run it once on a new database before importing real statements.
 - `pnpm jobs:run run-all` runs the same chain as Admin. Run one job with `pnpm jobs:run match-events`.
 - Matching writes template cards first and then rewrites the most visible ones with the model (firm cards, newest events, largest exposures). `pnpm cards:narrate [limit]` rewrites more template cards in batches and waits out free tier rate limits.
+- On production, `.github/workflows/jobs.yml` POSTs to `/api/jobs/<job>?background=1` with the `JOBS_SECRET` repository secret: `news-cycle` (filings, regulators, news, classify, match) every 30 minutes from 07:00 to 23:30 IST, company news every 4 hours and NAVs, macro and tag suggestions nightly. Vercel Cron runs the weekly instrument and index syncs.
 - `pnpm jobs:watch` runs the schedules in Asia/Kolkata. Jobs record partial source failures and keep the chain moving.
 - POST to `/api/jobs/<job>` with `Authorization: Bearer <JOBS_SECRET>` if you configure an external scheduler. The example secret leaves this endpoint disabled.
 - CSV confirmation replaces the prior snapshot for the same client and broker. Generic files can contain multiple clients. Enter a dedicated client when a broker file omits names.

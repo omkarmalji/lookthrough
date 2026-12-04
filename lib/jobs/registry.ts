@@ -30,11 +30,17 @@ export const jobs = {
   "match-events": { label: "Match and refresh cards", run: matchEvents, schedule: "9,24,39,54 * * * *" },
 } satisfies Record<string, { label: string; run: () => Promise<object>; schedule: string }>;
 
-export type JobName = keyof typeof jobs | "run-all";
+/** One scheduler call runs the whole news pipeline in order. */
+const NEWS_CYCLE = ["ingest-filings", "ingest-regulators", "ingest-news", "classify-events", "match-events"] as const;
+
+export type JobName = keyof typeof jobs | "run-all" | "news-cycle";
 
 export function isJobName(value: string): value is JobName {
-  return value === "run-all" || Object.hasOwn(jobs, value);
+  return value === "run-all" || value === "news-cycle" || Object.hasOwn(jobs, value);
 }
+
+// Functions stop after five minutes, so a run still marked running after ten was cut off and must not block the next one.
+const STALE_RUN_MS = 10 * 60_000;
 
 export async function runJob(name: JobName): Promise<{ status: string; counts?: Record<string, unknown> }> {
   const db = getDb();
@@ -45,7 +51,7 @@ export async function runJob(name: JobName): Promise<{ status: string; counts?: 
       where: and(eq(jobRuns.job, name), gte(jobRuns.startedAt, new Date(now - 3 * 60 * 60_000))),
       orderBy: desc(jobRuns.startedAt),
     });
-    if (recent?.status === "running") return null;
+    if (recent?.status === "running" && now - recent.startedAt.valueOf() < STALE_RUN_MS) return null;
     if (name === "ingest-filings" && recent && now - recent.startedAt.valueOf() < 15 * 60_000) return null;
     const [row] = await tx.insert(jobRuns).values({ job: name }).returning({ id: jobRuns.id });
     return row;
@@ -55,9 +61,10 @@ export async function runJob(name: JobName): Promise<{ status: string; counts?: 
   try {
     let counts: Record<string, unknown>;
     let partial = false;
-    if (name === "run-all") {
+    if (name === "run-all" || name === "news-cycle") {
       counts = {};
-      for (const child of Object.keys(jobs) as Exclude<JobName, "run-all">[]) {
+      const children = name === "news-cycle" ? NEWS_CYCLE : Object.keys(jobs) as (keyof typeof jobs)[];
+      for (const child of children) {
         const result = await runJob(child);
         counts[child] = result.status;
         if (result.status === "failed" || result.status === "partial") partial = true;
