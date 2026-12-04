@@ -55,3 +55,6 @@ codex.log
 
 # local browser automation output
 .playwright-mcp/
+
+# local handoff notes (contain credentials)
+*.local.md
