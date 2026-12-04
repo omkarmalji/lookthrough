@@ -7,6 +7,7 @@ on:
     - cron: "*/30 1-17 * * *" # every 30 minutes, 07:00 to 23:30 IST: filings, regulators, news, classify, match
     - cron: "20 */4 * * *" # every 4 hours: news on held companies
     - cron: "40 15 * * *" # 21:10 IST: fund NAVs, macro series, factor tag suggestions
+    - cron: "30 2 * * *" # 08:00 IST: US rates, world indices and oil after the US close
   workflow_dispatch:
     inputs:
       job:
@@ -35,6 +36,7 @@ jobs:
           case "$SCHEDULE" in
             "20 */4 * * *") list="ingest-company-news" ;;
             "40 15 * * *") list="prices-amfi ingest-macro suggest-tags" ;;
+            "30 2 * * *") list="ingest-macro" ;;
             "") list="${INPUT_JOB:-news-cycle}" ;;
             *) list="news-cycle" ;;
           esac

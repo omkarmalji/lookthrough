@@ -3,8 +3,9 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import Papa from "papaparse";
 import { z } from "zod";
 import type { Tx } from "@/lib/db/client";
-import { factorCategory, factors, instrumentConstituents, instrumentFactorExposures, instruments, unlistedQuotes, prices, macroSeries, taxRules } from "@/lib/db/schema";
+import { factorCategory, factors, instrumentConstituents, instrumentFactorExposures, instruments, unlistedQuotes, prices, taxRules } from "@/lib/db/schema";
 import { addDaysIso } from "@/lib/format/dates";
+import { applyGlobalReference } from "@/lib/reference/global";
 import { demoId, demoNumber } from "./seed-ids";
 import factorData from "./data/factors.json";
 import tagData from "./data/factor-tags.json";
@@ -97,13 +98,7 @@ export async function seedReference(tx: Tx, today: string) {
     }
   }
 
-  await tx.insert(macroSeries).values([
-    { code: "DCOILBRENTEU", name: "Brent crude", unit: "USD per barrel", factorSlug: "crude_oil", moveRule: { window_days: 5, pct: 5 } },
-    { code: "DEXINUS", name: "USD / INR", unit: "INR per USD", factorSlug: "usd_inr", moveRule: { window_days: 5, pct: 1 } },
-    { code: "DGS10", name: "US 10-year yield", unit: "%", factorSlug: "us_rates", moveRule: { window_days: 5, pct: 5 } },
-    { code: "DFF", name: "Fed funds rate", unit: "%", factorSlug: "us_rates", moveRule: { window_days: 5, pct: 3 } },
-    { code: "DTWEXBGS", name: "Broad dollar index", unit: "Index", factorSlug: "usd_inr", moveRule: { window_days: 5, pct: 2 } },
-  ].map((row) => ({ ...row, source: "fred" as const }))).onConflictDoNothing();
+  await applyGlobalReference(tx, (slug) => demoId(`factor:${slug}`));
   await tx.insert(taxRules).values([
     { key: "equity_listed", value: { months: 12 }, effectiveFrom: "2024-07-23", note: "Income Tax Department, sale of shares." },
     { key: "unlisted_equity", value: { months: 24, longTermRatePct: 12.5 }, effectiveFrom: "2024-07-23", note: "Base rate before applicable surcharge and cess. Short-term tax depends on the taxpayer." },

@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
+import { keywordFactors } from "../keyword-rules";
 import { fetchSource, normalizeItem, type RawItem, type Source } from "../normalize";
 
 const item = z.object({
@@ -19,7 +20,7 @@ async function readFeed(url: string, sourceName: string) {
   return feed.data.rss.channel.item ?? [];
 }
 
-function rss(id: string, sourceName: string, url: string, type: RawItem["type"], options: { retryEmpty?: boolean } = {}): Source {
+function rss(id: string, sourceName: string, url: string, type: RawItem["type"], options: { retryEmpty?: boolean; trackedOnly?: boolean } = {}): Source {
   return {
     id, enabled: () => true, normalize: normalizeItem,
     async fetch(since) {
@@ -35,6 +36,8 @@ function rss(id: string, sourceName: string, url: string, type: RawItem["type"],
         if (!row.success) return [];
         const publishedAt = new Date(row.data.pubDate);
         if (!Number.isFinite(publishedAt.valueOf()) || publishedAt < since) return [];
+        // World feeds carry sport and culture too: keep only stories that name a tracked factor.
+        if (options.trackedOnly && !keywordFactors(row.data.title, row.data.description ?? "").length) return [];
         return [{ title: row.data.title, summary: row.data.description, url: row.data.link, symbol: row.data.symbol, publishedAt, sourceName, type }];
       });
     },
@@ -51,6 +54,12 @@ export const publishers = [
   rss("mint-companies", "Mint", "https://www.livemint.com/rss/companies", "news"),
   rss("bl-markets", "BusinessLine", "https://www.thehindubusinessline.com/markets/feeder/default.rss", "news"),
   rss("bl-companies", "BusinessLine", "https://www.thehindubusinessline.com/companies/feeder/default.rss", "news"),
+];
+// World desks for war, the Fed and oil. Only items matching a tracked factor are stored.
+export const world = [
+  rss("bbc-world", "BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", "geopolitical", { trackedOnly: true }),
+  rss("bbc-business", "BBC News", "https://feeds.bbci.co.uk/news/business/rss.xml", "news", { trackedOnly: true }),
+  rss("aljazeera", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "geopolitical", { trackedOnly: true }),
 ];
 export const sebi = rss("sebi", "SEBI", "https://www.sebi.gov.in/sebirss.xml", "regulatory");
 export const rbiPress = rss("rbi-press", "RBI", "https://rbi.org.in/pressreleases_rss.xml", "regulatory");

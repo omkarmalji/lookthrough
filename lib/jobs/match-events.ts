@@ -44,7 +44,7 @@ export function storyLeaders(
   const groups = new Map<string, typeof rows>();
   const keyOf = new Map<string, string>();
   for (const row of rows) {
-    if (row.type !== "news" || named.has(row.id)) continue;
+    if ((row.type !== "news" && row.type !== "geopolitical") || named.has(row.id)) continue;
     const primary = moves.filter((move) => move.eventId === row.id).sort((a, b) => b.magnitude - a.magnitude || a.factorId.localeCompare(b.factorId))[0];
     if (!primary) continue;
     const key = `${istDateString(row.publishedAt)}:${primary.factorId}`;

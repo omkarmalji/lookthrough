@@ -58,3 +58,41 @@ export const googleNews: Source = {
     return out;
   },
 };
+
+/** Global desks the PMS follows: war, the Fed, oil and the US economy. One query each, spaced out. */
+const TOPICS: { q: string; type: RawItem["type"] }[] = [
+  { q: "war OR ceasefire OR airstrike OR missile", type: "geopolitical" },
+  { q: "\"Federal Reserve\" OR \"Fed rate\" OR FOMC", type: "news" },
+  { q: "\"oil prices\" OR OPEC OR \"Brent crude\"", type: "news" },
+  { q: "\"US economy\" OR \"US inflation\" OR \"US jobs\"", type: "news" },
+];
+
+export function parseTopicFeed(xml: string, type: RawItem["type"], since: Date): RawItem[] {
+  const parsed = z.object({ rss: z.object({ channel: z.object({ item: z.array(z.unknown()).optional() }) }) }).safeParse(parser.parse(xml));
+  if (!parsed.success) return [];
+  return (parsed.data.rss.channel.item ?? []).slice(0, 15).flatMap((candidate): RawItem[] => {
+    const row = item.safeParse(candidate);
+    if (!row.success) return [];
+    const publishedAt = new Date(row.data.pubDate);
+    if (!Number.isFinite(publishedAt.valueOf()) || publishedAt < since) return [];
+    const publisher = typeof row.data.source === "string" ? row.data.source : / - ([^-]+)$/.exec(row.data.title)?.[1] ?? "Google News";
+    return [{ title: row.data.title.replace(/ - [^-]+$/, "").trim(), url: row.data.link, sourceName: publisher.trim().slice(0, 120), publishedAt, type }];
+  });
+}
+
+export const googleTopics: Source = {
+  id: "google-topics", enabled: () => true, normalize: normalizeItem,
+  async fetch(since) {
+    const out: RawItem[] = [];
+    for (const topic of TOPICS) {
+      const url = new URL("https://news.google.com/rss/search");
+      url.search = new URLSearchParams({ q: `${topic.q} when:1d`, hl: "en-US", gl: "US", ceid: "US:en" }).toString();
+      try {
+        const xml = await (await fetchSource(url, "Google News", { "User-Agent": "Mozilla/5.0 (compatible; LookthroughBot/1.0; RSS reader)" })).text();
+        out.push(...parseTopicFeed(xml, topic.type, since));
+      } catch { /* One topic failing must not stop the others. */ }
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    }
+    return out;
+  },
+};

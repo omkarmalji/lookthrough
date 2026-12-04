@@ -4,8 +4,8 @@ import { jobRuns } from "@/lib/db/schema";
 import { ingestSources } from "@/lib/ingestion/dedupe";
 import { bse } from "@/lib/ingestion/sources/bse";
 import { gdelt } from "@/lib/ingestion/sources/gdelt";
-import { nse, publishers, rbiNotifications, rbiPress, sebi } from "@/lib/ingestion/sources/rss";
-import { googleNews } from "@/lib/ingestion/sources/google-news";
+import { nse, publishers, rbiNotifications, rbiPress, sebi, world } from "@/lib/ingestion/sources/rss";
+import { googleNews, googleTopics } from "@/lib/ingestion/sources/google-news";
 import { classifyEvents, suggestTags } from "./classify-events";
 import { ingestMacro } from "./ingest-macro";
 import { matchEvents } from "./match-events";
@@ -20,6 +20,7 @@ export const jobs = {
   "ingest-regulators": { label: "SEBI and RBI", run: () => ingestSources([sebi, rbiPress, rbiNotifications]), schedule: "0 * * * *" },
   "ingest-macro": { label: "Macro observations", run: ingestMacro, schedule: "0 7 * * *" },
   "ingest-news": { label: "Business and global news", run: () => ingestSources([...publishers, gdelt]), schedule: "*/30 * * * *" },
+  "ingest-world": { label: "War, Fed and oil news", run: () => ingestSources([...world, googleTopics]), schedule: "5 */2 * * *" },
   "ingest-company-news": { label: "News on held companies", run: () => ingestSources([googleNews]), schedule: "20 */4 * * *" },
   "sync-instruments": { label: "NSE and AMFI instrument lists", run: syncInstruments, schedule: "30 6 * * 0" },
   "sync-indices": { label: "NSE index weights and fund estimates", run: syncIndices, schedule: "0 7 * * 0" },
@@ -31,7 +32,7 @@ export const jobs = {
 } satisfies Record<string, { label: string; run: () => Promise<object>; schedule: string }>;
 
 /** One scheduler call runs the whole news pipeline in order. */
-const NEWS_CYCLE = ["ingest-filings", "ingest-regulators", "ingest-news", "classify-events", "match-events"] as const;
+const NEWS_CYCLE = ["ingest-filings", "ingest-regulators", "ingest-news", "ingest-world", "classify-events", "match-events"] as const;
 
 export type JobName = keyof typeof jobs | "run-all" | "news-cycle";
 
@@ -53,6 +54,8 @@ export async function runJob(name: JobName): Promise<{ status: string; counts?: 
     });
     if (recent?.status === "running" && now - recent.startedAt.valueOf() < STALE_RUN_MS) return null;
     if (name === "ingest-filings" && recent && now - recent.startedAt.valueOf() < 15 * 60_000) return null;
+    // World desks run inside every news cycle but need only an hourly look.
+    if (name === "ingest-world" && recent && now - recent.startedAt.valueOf() < 55 * 60_000) return null;
     const [row] = await tx.insert(jobRuns).values({ job: name }).returning({ id: jobRuns.id });
     return row;
   });

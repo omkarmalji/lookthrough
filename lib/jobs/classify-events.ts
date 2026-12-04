@@ -8,6 +8,7 @@ import { generateStructured, llmAvailable, models } from "@/lib/llm/client";
 import { classifySystemPrompt, classifyUserPrompt } from "@/lib/llm/prompts/classify";
 import { EventClassification } from "@/lib/llm/schemas";
 import { safeFact } from "@/lib/llm/templates";
+import { GLOBAL_WATCH_SLUGS } from "@/lib/reference/global";
 
 // Symbols that are also everyday headline words ("BSE" the exchange, "OIL" the commodity). Their names still match.
 const AMBIGUOUS_SYMBOLS = new Set(["BSE", "OIL"]);
@@ -44,7 +45,7 @@ export async function classifyEvents() {
     }
     const keywordHits = keywordFactors(row.title, row.summary ?? "");
     // Publisher news that names no listed company and no tracked factor cannot match a holding: skip the model call.
-    if (row.type === "news" && !found.size && !keywordHits.length) {
+    if ((row.type === "news" || row.type === "geopolitical") && !found.size && !keywordHits.length) {
       const marked = await db.update(events).set({ status: "ignored" }).where(and(eq(events.id, row.id), eq(events.status, "new"))).returning();
       counts.skipped += marked.length;
       continue;
@@ -57,7 +58,9 @@ export async function classifyEvents() {
       });
     } catch { modelResult = null; }
     if (!modelResult) counts.fallback++;
-    if (modelResult && !modelResult.is_india_relevant) {
+    // War, Fed and oil stories stay even when the model sees no India angle: they feed the Global page.
+    const globalWatch = keywordHits.some((hit) => GLOBAL_WATCH_SLUGS.has(hit.slug));
+    if (modelResult && !modelResult.is_india_relevant && !globalWatch) {
       const marked = await db.update(events).set({ status: "ignored" }).where(and(eq(events.id, row.id), eq(events.status, "new"))).returning();
       counts.ignored += marked.length;
       continue;
@@ -70,7 +73,11 @@ export async function classifyEvents() {
         || item.name.toLowerCase() === entity.name.toLowerCase());
       if (match) found.add(match.id);
     }
-    const matchedFactors = modelResult?.factors.length ? modelResult.factors : keywordHits;
+    const modelFactors = modelResult?.factors ?? [];
+    // Keyword hits on global desks always tag the story, so it shows on the Global page even if the model left them out.
+    const matchedFactors = modelFactors.length
+      ? [...modelFactors, ...keywordHits.filter((hit) => GLOBAL_WATCH_SLUGS.has(hit.slug) && !modelFactors.some((item) => item.slug === hit.slug))]
+      : keywordHits;
     const mapped = matchedFactors.flatMap((item) => {
       const factorId = factorsBySlug.get(item.slug);
       return factorId ? [{ eventId: row.id, factorId, direction: item.direction, magnitude: score(item.magnitude) }] : [];
