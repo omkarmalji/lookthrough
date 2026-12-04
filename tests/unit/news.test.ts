@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ruleSeverity } from "@/lib/engine/severity";
 import { parseCompanyFeed, shortCompanyName } from "@/lib/ingestion/sources/google-news";
+import { storyLeaders } from "@/lib/jobs/match-events";
 
 const news = (title: string) => ruleSeverity({ type: "news", sourceName: "Mint", title }).severity;
 
@@ -16,6 +17,28 @@ describe("news severity", () => {
     expect(news("Bharat Electronics bags order worth 1,200 crore")).toBe(2);
     expect(news("US announces new tariff on Indian pharma imports")).toBe(2);
     expect(news("A quiet day for the rupee")).toBe(1);
+  });
+});
+
+describe("story grouping", () => {
+  it("lets one article lead a macro story covered by several outlets", () => {
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 4, h));
+    const rows = [
+      { id: "wrap", type: "news", severity: 1, publishedAt: at(9) },
+      { id: "rbi-a", type: "news", severity: 2, publishedAt: at(8) },
+      { id: "rbi-b", type: "news", severity: 2, publishedAt: at(6) },
+      { id: "rupee", type: "news", severity: 2, publishedAt: at(7) },
+      { id: "axis", type: "news", severity: 2, publishedAt: at(7) },
+      { id: "circular", type: "regulatory", severity: 3, publishedAt: at(5) },
+    ];
+    const moves = [
+      { eventId: "wrap", factorId: "rate", magnitude: 2 }, { eventId: "rbi-a", factorId: "rate", magnitude: 3 },
+      { eventId: "rbi-b", factorId: "rate", magnitude: 3 }, { eventId: "rupee", factorId: "inr", magnitude: 3 },
+      { eventId: "rupee", factorId: "rate", magnitude: 1 }, { eventId: "axis", factorId: "rate", magnitude: 2 },
+      { eventId: "circular", factorId: "rate", magnitude: 3 },
+    ];
+    const leaders = storyLeaders(rows, [{ eventId: "axis" }], moves);
+    expect(Object.fromEntries(leaders)).toEqual({ wrap: "rbi-a", "rbi-a": "rbi-a", "rbi-b": "rbi-a", rupee: "rupee" });
   });
 });
 

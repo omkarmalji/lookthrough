@@ -12,6 +12,8 @@ import { safeFact } from "@/lib/llm/templates";
 // Symbols that are also everyday headline words ("BSE" the exchange, "OIL" the commodity). Their names still match.
 const AMBIGUOUS_SYMBOLS = new Set(["BSE", "OIL"]);
 
+const MODEL_BUDGET_MS = 180_000;
+
 const score = (n: number) => Math.max(1, Math.min(3, Math.round(n)));
 
 export async function classifyEvents() {
@@ -23,6 +25,7 @@ export async function classifyEvents() {
   ]);
   const factorsBySlug = new Map(factorList.map((item) => [item.slug, item.id]));
   const counts = { classified: 0, ignored: 0, fallback: 0, skipped: 0 };
+  const deadline = Date.now() + MODEL_BUDGET_MS;
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   // Headlines say "HDFC Bank", not "HDFC Bank Limited". Short names need two words or eight letters to avoid common words.
   const names = universe.map((item) => {
@@ -46,8 +49,9 @@ export async function classifyEvents() {
       counts.skipped += marked.length;
       continue;
     }
-    let modelResult: EventClassification | null;
-    try {
+    let modelResult: EventClassification | null = null;
+    // Past the time budget, keyword rules classify the rest so a run always finishes within a function timeout.
+    if (Date.now() < deadline) try {
       modelResult = await generateStructured({
         model: models.fast(), system: classifySystemPrompt(factorList), user: classifyUserPrompt(row), schema: EventClassification, maxTokens: 1200,
       });

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
 import type { Source } from "./normalize";
@@ -31,7 +31,7 @@ export async function ingestSources(sources: Source[]) {
           const [nearby] = await tx.select({ id: events.id, clusterId: events.clusterId }).from(events)
             .where(and(eq(events.type, "news"), isNull(events.createdByOrgId),
               gte(events.publishedAt, new Date(row.publishedAt.valueOf() - 24 * 60 * 60_000)),
-              sql`${events.publishedAt} <= ${new Date(row.publishedAt.valueOf() + 24 * 60 * 60_000)}`,
+              lte(events.publishedAt, new Date(row.publishedAt.valueOf() + 24 * 60 * 60_000)),
               sql`extensions.similarity(${events.title}, ${row.title}) > 0.6`,
             )).orderBy(desc(sql`extensions.similarity(${events.title}, ${row.title})`)).limit(1);
           if (nearby) {

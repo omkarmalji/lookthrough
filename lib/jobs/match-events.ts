@@ -30,6 +30,32 @@ export async function matchWorkspace(orgId: string, narrate: boolean | number = 
   return { ...result, narrated: narrated?.upgraded ?? 0 };
 }
 
+/**
+ * Many outlets cover one macro story in different words ("RBI hikes repo", "Rupee lifts after RBI").
+ * News that names no company is grouped by IST day and its strongest factor; the most severe, then
+ * newest, article leads the group and the rest raise no separate card. Maps each grouped event to its leader.
+ */
+export function storyLeaders(
+  rows: { id: string; type: string; severity: number | null; publishedAt: Date }[],
+  entities: { eventId: string }[],
+  moves: { eventId: string; factorId: string; magnitude: number }[],
+) {
+  const named = new Set(entities.map((entity) => entity.eventId));
+  const groups = new Map<string, typeof rows>();
+  const keyOf = new Map<string, string>();
+  for (const row of rows) {
+    if (row.type !== "news" || named.has(row.id)) continue;
+    const primary = moves.filter((move) => move.eventId === row.id).sort((a, b) => b.magnitude - a.magnitude || a.factorId.localeCompare(b.factorId))[0];
+    if (!primary) continue;
+    const key = `${istDateString(row.publishedAt)}:${primary.factorId}`;
+    keyOf.set(row.id, key);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const leaderOf = new Map([...groups].map(([key, members]) => [key, [...members].sort((a, b) =>
+    (b.severity ?? 0) - (a.severity ?? 0) || b.publishedAt.valueOf() - a.publishedAt.valueOf())[0].id]));
+  return new Map([...keyOf].map(([id, key]) => [id, leaderOf.get(key)!]));
+}
+
 async function computeWorkspace(orgId: string) {
   const db = getDb();
   return db.transaction(async (tx) => {
@@ -78,9 +104,11 @@ async function computeWorkspace(orgId: string) {
     const retained = new Set<string>();
     const audit: AuditEntry[] = [];
     const clusters = new Set<string>();
+    const leaders = storyLeaders(rows, entities, moves);
     for (const row of rows) {
       if (row.clusterId && clusters.has(row.clusterId)) continue;
       if (row.clusterId) clusters.add(row.clusterId);
+      if (leaders.has(row.id) && leaders.get(row.id) !== row.id) continue;
       const event: EngineEvent = {
         id: row.id, type: row.type, severity: row.severity,
         entityInstrumentIds: entities.filter((entity) => entity.eventId === row.id).map((entity) => entity.instrumentId),

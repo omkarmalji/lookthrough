@@ -30,7 +30,7 @@ const REGULATOR_HIGH = /\b(repo rate|policy rate|monetary policy|crr|slr|f&o|der
 const REGULATOR_ROUTINE = /auction result|full auction|cut-?off|money market operations|treasury bills?|t-bills?|variable rate (reverse )?repo|\bvrrr?\b|underwriting auction|sale of (government|state government) securities|ombudsman|annual report|weekly statistical|reserve money|lending and deposit rates|draft .{0,80}directions|public comments|extension of period|section 35a/i;
 const NEWS_HIGH = /war|missile|strike|sanction|tariff|embargo|blockade|escalat/i;
 /** Daily market wraps and tip lists touch every holding through factors but say nothing specific. */
-const MARKET_WRAP = /\b(sensex|nifty)\b.{0,40}\b(ends?|closes?|closing|falls?|rises?|gains?|drops?|jumps?|slips?|settles?|opens?|trades?|points?)\b|stock market (today|live|update)|markets? (today|live|wrap|close)|top (gainers|losers)|stocks? to (buy|watch|sell)|share price (today|live)|market (outlook|ahead)|technical (view|outlook)/i;
+const MARKET_WRAP = /\b(sensex|nifty)\b.{0,40}\b(ends?|closes?|closing|falls?|rises?|gains?|drops?|jumps?|slips?|settles?|opens?|trades?|points?|declines?|rebounds?|rall(y|ies)|surges?|tumbles?|plunges?|climbs?|extends?)\b|stock market (today|live|update)|markets? (today|live|wrap|close)|top (gainers|losers)|stocks? to (buy|watch|sell)|share price (today|live)|market (outlook|ahead)|technical (view|outlook)/i;
 
 /** Rule-based severity. The LLM classifier may later raise it by one level. */
 export function ruleSeverity(input: SeverityInput): Severity {
