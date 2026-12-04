@@ -53,8 +53,13 @@ export function labelOn(hex: string, theme: ChartTheme): string {
  * Mounts an ECharts instance that follows the light/dark theme, resizes with
  * its container and respects reduced motion. `build` turns the theme into options.
  */
-export function useEChart(build: (theme: ChartTheme) => echarts.EChartsCoreOption, deps: unknown[]) {
+export function useEChart(
+  build: (theme: ChartTheme) => echarts.EChartsCoreOption, deps: unknown[],
+  onClick?: (params: { name: string; data?: unknown; dataType?: string }) => void,
+) {
   const ref = useRef<HTMLDivElement>(null);
+  const clickRef = useRef(onClick);
+  useEffect(() => { clickRef.current = onClick; });
   const mode = useSyncExternalStore(subscribeToTheme, themeMode, () => null);
   const theme = useMemo(() => mode ? readTheme() : null, [mode]);
 
@@ -64,6 +69,7 @@ export function useEChart(build: (theme: ChartTheme) => echarts.EChartsCoreOptio
     const chart = echarts.init(el, null, { renderer: "svg" });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     chart.setOption({ animation: !reduce, animationDuration: 150, animationDurationUpdate: 250, ...build(theme) });
+    chart.on("click", (params) => clickRef.current?.(params as { name: string; data?: unknown; dataType?: string }));
     const resize = new ResizeObserver(() => chart.resize());
     resize.observe(el);
     return () => {
