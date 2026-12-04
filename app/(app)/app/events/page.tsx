@@ -17,7 +17,13 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
   const params = await searchParams;
   const parsed = feedFilters.safeParse(Object.fromEntries(Object.entries(params).filter(([, value]) => value !== "")));
   const query = parsed.success ? parsed.data : {};
-  const { rows, tags } = await getEvents(workspace, query);
+  const { rows, tags, hasMore, page } = await getEvents(workspace, query);
+  const pageHref = (target: number) => {
+    const next = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => value === undefined || key === "page" ? [] : [[key, String(value)]]));
+    if (target > 1) next.set("page", String(target));
+    const text = next.toString();
+    return `/app/events${text ? `?${text}` : ""}`;
+  };
   return <>
     <PageHeading title="Events" description="Filings, policy decisions and market developments."
       aside={workspace.org.type !== "individual" && <Link href="/app/events/new" className={buttonVariants({ variant: "outline" })}>Create scenario</Link>} />
@@ -46,5 +52,10 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
         <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{touches && <span className="hidden sm:inline">Portfolio match</span>}<ArrowUpRight className="size-4" aria-hidden /></span>
       </Link>
     </li>)}</ul> : <EmptyState title="No events match these filters" description="Change the date range or choose All events to see more." />}
+    {(page > 1 || hasMore) && <nav aria-label="Event pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+      {page > 1 ? <Link href={pageHref(page - 1)} className={buttonVariants({ variant: "outline" })}>Newer</Link> : <span />}
+      <span className="text-muted-foreground">Page {page}</span>
+      {hasMore ? <Link href={pageHref(page + 1)} className={buttonVariants({ variant: "outline" })}>Older</Link> : <span />}
+    </nav>}
   </>;
 }

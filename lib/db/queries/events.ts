@@ -58,7 +58,10 @@ export const feedFilters = z.object({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   scope: z.enum(["portfolio", "all"]).optional(),
+  page: z.coerce.number().int().min(1).max(200).optional(),
 });
+
+export const EVENTS_PER_PAGE = 30;
 
 export async function getEvents({ user, org }: Scope, query: z.infer<typeof feedFilters>) {
   return withUser(user.id, async (tx) => {
@@ -77,10 +80,10 @@ export async function getEvents({ user, org }: Scope, query: z.infer<typeof feed
         query.from ? gte(events.publishedAt, startOfIstDay(query.from)) : undefined,
         query.to ? lt(events.publishedAt, startOfIstDay(addDaysIso(query.to, 1))) : undefined,
         search ? sql`(${events.title} ilike ${`%${search}%`} or ${events.title} operator(extensions.%) ${query.q})` : undefined,
-      )).orderBy(desc(events.publishedAt)).limit(100),
+      )).orderBy(desc(events.publishedAt), desc(events.id)).limit(EVENTS_PER_PAGE + 1).offset(((query.page ?? 1) - 1) * EVENTS_PER_PAGE),
       tx.select().from(factors).orderBy(factors.name),
     ]);
-    return { rows, tags };
+    return { rows: rows.slice(0, EVENTS_PER_PAGE), tags, hasMore: rows.length > EVENTS_PER_PAGE, page: query.page ?? 1 };
   });
 }
 
