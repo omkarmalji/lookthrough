@@ -56,6 +56,11 @@ export function tagsByInstrument(tags: FactorTag[]): Map<string, FactorTag[]> {
   return m;
 }
 
+/** Sector for holdings that carry none (private bonds, unlisted shares, REITs), from what they are. */
+const TYPE_SECTOR: Partial<Record<InstrumentLite["type"], string>> = {
+  bond: "Debt", cash: "Cash", unlisted_equity: "Unlisted equity", other: "Other assets", equity_listed: "Listed equity, sector not classified",
+};
+
 export function computeExposure(
   lines: LookthroughLine[],
   instruments: Map<string, InstrumentLite>,
@@ -87,7 +92,7 @@ export function computeExposure(
       continue;
     }
     const inst = instruments.get(line.underlyingInstrumentId);
-    const sector = inst?.sector ?? "Other";
+    const sector = inst?.sector ?? (inst ? TYPE_SECTOR[inst.type] : undefined) ?? "Other";
     const industry = inst?.industry ?? sector;
     sectors.set(sector, (sectors.get(sector) ?? 0) + line.valueInr);
     industries.set(industry, (industries.get(industry) ?? 0) + line.valueInr);
@@ -95,7 +100,7 @@ export function computeExposure(
     companies.push({
       instrumentId: line.underlyingInstrumentId,
       name: line.name,
-      sector: inst?.sector ?? null,
+      sector,
       valueInr: line.valueInr,
       pct: pct(line.valueInr, totalInr),
       sources: Object.entries(line.bySource)

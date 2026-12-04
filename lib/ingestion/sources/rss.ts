@@ -8,17 +8,29 @@ const item = z.object({
 });
 const parser = new XMLParser({ parseTagValue: false, processEntities: false, isArray: (name) => name === "item" });
 
-function rss(id: string, sourceName: string, url: string, type: RawItem["type"]): Source {
+const HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; LookthroughBot/1.0; RSS reader)", Accept: "application/rss+xml, application/xml, text/xml" };
+
+async function readFeed(url: string, sourceName: string) {
+  const xml = await (await fetchSource(url, sourceName, HEADERS)).text();
+  if (/<!DOCTYPE/i.test(xml)) throw new Error(`${sourceName}: feed contained an unexpected document type.`);
+  const parsed: unknown = parser.parse(xml);
+  const feed = z.object({ rss: z.object({ channel: z.object({ item: z.array(z.unknown()).optional() }) }) }).safeParse(parsed);
+  if (!feed.success) throw new Error(`${sourceName}: unexpected RSS format.`);
+  return feed.data.rss.channel.item ?? [];
+}
+
+function rss(id: string, sourceName: string, url: string, type: RawItem["type"], options: { retryEmpty?: boolean } = {}): Source {
   return {
     id, enabled: () => true, normalize: normalizeItem,
     async fetch(since) {
-      const result = await fetchSource(url, sourceName, { "User-Agent": "Lookthrough private prototype", Accept: "application/rss+xml, application/xml, text/xml" });
-      const xml = await result.text();
-      if (/<!DOCTYPE/i.test(xml)) throw new Error(`${sourceName}: feed contained an unexpected document type.`);
-      const parsed: unknown = parser.parse(xml);
-      const feed = z.object({ rss: z.object({ channel: z.object({ item: z.array(z.unknown()).optional() }) }) }).safeParse(parsed);
-      if (!feed.success) throw new Error(`${sourceName}: unexpected RSS format.`);
-      return (feed.data.rss.channel.item ?? []).slice(0, 100).flatMap((candidate) => {
+      let items: unknown[];
+      try { items = await readFeed(url, sourceName); } catch (error) { if (!options.retryEmpty) throw error; items = []; }
+      // NSE intermittently serves an empty or blocked page; one delayed retry usually returns the real feed.
+      if (!items.length && options.retryEmpty) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        items = await readFeed(url, sourceName);
+      }
+      return items.slice(0, 100).flatMap((candidate) => {
         const row = item.safeParse(candidate);
         if (!row.success) return [];
         const publishedAt = new Date(row.data.pubDate);
@@ -29,7 +41,17 @@ function rss(id: string, sourceName: string, url: string, type: RawItem["type"])
   };
 }
 
-export const nse = rss("nse", "NSE", "https://archives.nseindia.com/content/RSS/Online_announcements.xml", "corporate_filing");
+export const nse = rss("nse", "NSE", "https://archives.nseindia.com/content/RSS/Online_announcements.xml", "corporate_filing", { retryEmpty: true });
+
+// Publisher feeds meant for syndication. Business Standard, Moneycontrol and BSE refuse automated readers, so they are not used.
+export const publishers = [
+  rss("et-markets", "Economic Times", "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", "news"),
+  rss("et-economy", "Economic Times", "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms", "news"),
+  rss("mint-markets", "Mint", "https://www.livemint.com/rss/markets", "news"),
+  rss("mint-companies", "Mint", "https://www.livemint.com/rss/companies", "news"),
+  rss("bl-markets", "BusinessLine", "https://www.thehindubusinessline.com/markets/feeder/default.rss", "news"),
+  rss("bl-companies", "BusinessLine", "https://www.thehindubusinessline.com/companies/feeder/default.rss", "news"),
+];
 export const sebi = rss("sebi", "SEBI", "https://www.sebi.gov.in/sebirss.xml", "regulatory");
 export const rbiPress = rss("rbi-press", "RBI", "https://rbi.org.in/pressreleases_rss.xml", "regulatory");
 export const rbiNotifications = rss("rbi-notifications", "RBI", "https://rbi.org.in/notifications_rss.xml", "regulatory");

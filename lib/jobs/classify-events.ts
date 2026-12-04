@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db/client";
 import { events, eventEntities, eventFactors, factors, instruments } from "@/lib/db/schema";
 import { applyClassifierSeverity, ruleSeverity } from "@/lib/engine/severity";
 import { keywordFactors } from "@/lib/ingestion/keyword-rules";
+import { shortCompanyName } from "@/lib/ingestion/sources/google-news";
 import { generateStructured, llmAvailable, models } from "@/lib/llm/client";
 import { classifySystemPrompt, classifyUserPrompt } from "@/lib/llm/prompts/classify";
 import { EventClassification } from "@/lib/llm/schemas";
@@ -21,8 +22,30 @@ export async function classifyEvents() {
     db.select().from(instruments).where(and(isNull(instruments.ownerOrgId), eq(instruments.type, "equity_listed"))),
   ]);
   const factorsBySlug = new Map(factorList.map((item) => [item.slug, item.id]));
-  const counts = { classified: 0, ignored: 0, fallback: 0 };
+  const counts = { classified: 0, ignored: 0, fallback: 0, skipped: 0 };
+  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // Headlines say "HDFC Bank", not "HDFC Bank Limited". Short names need two words or eight letters to avoid common words.
+  const names = universe.map((item) => {
+    const full = plain(item.name), short = plain(shortCompanyName(item.name));
+    return { item, full, short: short !== full && (short.includes(" ") || short.length >= 8) ? short : null };
+  });
   for (const row of pending) {
+    const raw = row.raw as { symbol?: string; bseCode?: string } | null;
+    const found = new Set<string>();
+    const title = ` ${plain(row.title)} `;
+    const tokens = new Set(row.title.split(/[^A-Z0-9&-]+/));
+    for (const { item, full, short } of names) {
+      if ((raw?.symbol && raw.symbol === item.nseSymbol) || (raw?.bseCode && raw.bseCode === item.bseCode) ||
+          (item.nseSymbol && item.nseSymbol.length >= 3 && !AMBIGUOUS_SYMBOLS.has(item.nseSymbol) && tokens.has(item.nseSymbol)) ||
+          (full.length >= 5 && title.includes(` ${full} `)) || (short && title.includes(` ${short} `))) found.add(item.id);
+    }
+    const keywordHits = keywordFactors(row.title, row.summary ?? "");
+    // Publisher news that names no listed company and no tracked factor cannot match a holding: skip the model call.
+    if (row.type === "news" && !found.size && !keywordHits.length) {
+      const marked = await db.update(events).set({ status: "ignored" }).where(and(eq(events.id, row.id), eq(events.status, "new"))).returning();
+      counts.skipped += marked.length;
+      continue;
+    }
     let modelResult: EventClassification | null;
     try {
       modelResult = await generateStructured({
@@ -37,23 +60,13 @@ export async function classifyEvents() {
     }
     const basis = ruleSeverity(row);
     const severity = applyClassifierSeverity(basis, modelResult?.severity, safeFact(modelResult?.reason ?? "", "source context"));
-    const raw = row.raw as { symbol?: string; bseCode?: string } | null;
-    const found = new Set<string>();
-    const title = row.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const tokens = new Set(row.title.split(/[^A-Z0-9&-]+/));
-    for (const item of universe) {
-      const name = item.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      if ((raw?.symbol && raw.symbol === item.nseSymbol) || (raw?.bseCode && raw.bseCode === item.bseCode) ||
-          (item.nseSymbol && item.nseSymbol.length >= 3 && !AMBIGUOUS_SYMBOLS.has(item.nseSymbol) && tokens.has(item.nseSymbol)) ||
-          (name.length >= 5 && ` ${title} `.includes(` ${name} `))) found.add(item.id);
-    }
     for (const entity of modelResult?.entities ?? []) {
       const match = universe.find((item) => (entity.isin && entity.isin.toUpperCase() === item.isin)
         || (entity.nse_symbol && entity.nse_symbol.toUpperCase() === item.nseSymbol)
         || item.name.toLowerCase() === entity.name.toLowerCase());
       if (match) found.add(match.id);
     }
-    const matchedFactors = modelResult?.factors.length ? modelResult.factors : keywordFactors(row.title, row.summary ?? "");
+    const matchedFactors = modelResult?.factors.length ? modelResult.factors : keywordHits;
     const mapped = matchedFactors.flatMap((item) => {
       const factorId = factorsBySlug.get(item.slug);
       return factorId ? [{ eventId: row.id, factorId, direction: item.direction, magnitude: score(item.magnitude) }] : [];

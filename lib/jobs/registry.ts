@@ -4,7 +4,8 @@ import { jobRuns } from "@/lib/db/schema";
 import { ingestSources } from "@/lib/ingestion/dedupe";
 import { bse } from "@/lib/ingestion/sources/bse";
 import { gdelt } from "@/lib/ingestion/sources/gdelt";
-import { nse, rbiNotifications, rbiPress, sebi } from "@/lib/ingestion/sources/rss";
+import { nse, publishers, rbiNotifications, rbiPress, sebi } from "@/lib/ingestion/sources/rss";
+import { googleNews } from "@/lib/ingestion/sources/google-news";
 import { classifyEvents, suggestTags } from "./classify-events";
 import { ingestMacro } from "./ingest-macro";
 import { matchEvents } from "./match-events";
@@ -18,7 +19,8 @@ export const jobs = {
   "ingest-filings": { label: "Exchange filings", run: () => ingestSources([nse, bse]), schedule: "*/15 9-17 * * 1-5" },
   "ingest-regulators": { label: "SEBI and RBI", run: () => ingestSources([sebi, rbiPress, rbiNotifications]), schedule: "0 * * * *" },
   "ingest-macro": { label: "Macro observations", run: ingestMacro, schedule: "0 7 * * *" },
-  "ingest-news": { label: "Global news", run: () => ingestSources([gdelt]), schedule: "*/30 * * * *" },
+  "ingest-news": { label: "Business and global news", run: () => ingestSources([...publishers, gdelt]), schedule: "*/30 * * * *" },
+  "ingest-company-news": { label: "News on held companies", run: () => ingestSources([googleNews]), schedule: "20 */4 * * *" },
   "sync-instruments": { label: "NSE and AMFI instrument lists", run: syncInstruments, schedule: "30 6 * * 0" },
   "sync-indices": { label: "NSE index weights and fund estimates", run: syncIndices, schedule: "0 7 * * 0" },
   "prices-amfi": { label: "AMFI fund NAVs", run: refreshAmfi, schedule: "10 21 * * *" },

@@ -29,6 +29,8 @@ const REGULATOR_HIGH = /\b(repo rate|policy rate|monetary policy|crr|slr|f&o|der
 /** Daily market operations and periodic reports: published every day or week, rarely news for an equity holder. */
 const REGULATOR_ROUTINE = /auction result|full auction|cut-?off|money market operations|treasury bills?|t-bills?|variable rate (reverse )?repo|\bvrrr?\b|underwriting auction|sale of (government|state government) securities|ombudsman|annual report|weekly statistical|reserve money|lending and deposit rates|draft .{0,80}directions|public comments|extension of period|section 35a/i;
 const NEWS_HIGH = /war|missile|strike|sanction|tariff|embargo|blockade|escalat/i;
+/** Daily market wraps and tip lists touch every holding through factors but say nothing specific. */
+const MARKET_WRAP = /\b(sensex|nifty)\b.{0,40}\b(ends?|closes?|closing|falls?|rises?|gains?|drops?|jumps?|slips?|settles?|opens?|trades?|points?)\b|stock market (today|live|update)|markets? (today|live|wrap|close)|top (gainers|losers)|stocks? to (buy|watch|sell)|share price (today|live)|market (outlook|ahead)|technical (view|outlook)/i;
 
 /** Rule-based severity. The LLM classifier may later raise it by one level. */
 export function ruleSeverity(input: SeverityInput): Severity {
@@ -50,6 +52,9 @@ export function ruleSeverity(input: SeverityInput): Severity {
       return { severity: 1, reason: "Routine filing" };
     case "geopolitical":
     case "news":
+      if (MARKET_WRAP.test(input.title)) return { severity: 1, reason: "Daily market wrap" };
+      // Company news that would matter as a filing (results, orders, ratings, deals) matters as news too.
+      for (const r of FILING_RULES) if (r.re.test(text)) return { severity: r.severity, reason: r.reason };
       if (NEWS_HIGH.test(text)) return { severity: 2, reason: "Conflict, sanctions or trade action" };
       return { severity: 1, reason: "General news" };
     case "manual":

@@ -1,8 +1,8 @@
 import Papa from "papaparse";
 import { unzipSync, strFromU8 } from "fflate";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { instruments } from "@/lib/db/schema";
+import { instrumentConstituents, instruments } from "@/lib/db/schema";
 import { ensureNodes, instrumentsByIsin, refreshEstimates, writeIndexNode } from "@/lib/db/queries/estimates";
 import { INDICES, type IndexKey } from "@/lib/engine/estimate";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
@@ -69,6 +69,9 @@ export async function syncIndices() {
   const nodes = await ensureNodes(db);
   const files = new Map<string, IndexMember[]>();
   const failures: string[] = [];
+  const nodeIds = [...nodes.values()];
+  const populated = new Set((await db.selectDistinct({ id: instrumentConstituents.parentInstrumentId }).from(instrumentConstituents)
+    .where(inArray(instrumentConstituents.parentInstrumentId, nodeIds))).map((row) => row.id));
   let updated = 0;
   for (const [key, index] of Object.entries(INDICES) as [IndexKey, (typeof INDICES)[IndexKey]][]) {
     let members = files.get(index.file);
@@ -82,8 +85,7 @@ export async function syncIndices() {
     const equal = "equalWeight" in index && index.equalWeight;
     // Without market caps, only an index that has never been filled gets temporary equal weights.
     const node = nodes.get(`index:${key}`)!;
-    const hasChildren = (await db.execute(sql`select 1 from instrument_constituents where parent_instrument_id = ${node} limit 1`)).length > 0;
-    if (!market && !equal && hasChildren) continue;
+    if (!market && !equal && populated.has(node)) continue;
     const weights = indexWeights(members, market?.caps ?? new Map(), equal || !market);
     const byIsin = await instrumentsByIsin(db, weights.map((row) => row.isin));
     const mapped = weights.flatMap((row) => byIsin.has(row.isin) ? [{ instrumentId: byIsin.get(row.isin)!.id, weightPct: row.weightPct }] : []);
@@ -93,14 +95,12 @@ export async function syncIndices() {
   }
   // Sectors for stocks outside the original seed, from the broadest list that downloaded.
   let sectors = 0;
-  const broad = files.get(INDICES.totalmarket.file) ?? files.get(INDICES.nifty500.file) ?? [];
-  for (let i = 0; i < broad.length; i += 200) {
-    const batch = broad.slice(i, i + 200).filter((member) => member.industry);
-    for (const member of batch) {
-      const result = await db.update(instruments).set({ sector: member.industry })
-        .where(and(eq(instruments.isin, member.isin), isNull(instruments.sector), isNull(instruments.ownerOrgId))).returning({ id: instruments.id });
-      sectors += result.length;
-    }
+  const broad = (files.get(INDICES.totalmarket.file) ?? files.get(INDICES.nifty500.file) ?? []).filter((member) => member.industry);
+  if (broad.length) {
+    const result = await db.execute(sql`update ${instruments} set sector = v.industry
+      from jsonb_to_recordset(${JSON.stringify(broad.map(({ isin, industry }) => ({ isin, industry })))}::jsonb) as v(isin text, industry text)
+      where ${instruments.isin} = v.isin and ${instruments.sector} is null and ${instruments.ownerOrgId} is null returning ${instruments.id}`);
+    sectors = [...result].length;
   }
   const estimates = await refreshEstimates();
   return { indices: updated, failures: failures.length, failed: failures.join(", ") || undefined, marketCapsAsOf: market?.asOf ?? null, sectors, ...estimates };
