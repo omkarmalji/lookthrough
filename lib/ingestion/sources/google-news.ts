@@ -67,16 +67,24 @@ const TOPICS: { q: string; type: RawItem["type"] }[] = [
   { q: "\"US economy\" OR \"US inflation\" OR \"US jobs\"", type: "news" },
 ];
 
+/** Social posts and syndicated US local TV call signs (WSMV, KPTV) repeat wire copy. */
+const SKIP_PUBLISHER = /^(facebook|youtube|x|instagram|tiktok|reddit|msn|yahoo)|^[KW][A-Z]{2,3}(-?TV)?$/i;
+
 export function parseTopicFeed(xml: string, type: RawItem["type"], since: Date): RawItem[] {
   const parsed = z.object({ rss: z.object({ channel: z.object({ item: z.array(z.unknown()).optional() }) }) }).safeParse(parser.parse(xml));
   if (!parsed.success) return [];
-  return (parsed.data.rss.channel.item ?? []).slice(0, 15).flatMap((candidate): RawItem[] => {
+  const seen = new Set<string>();
+  return (parsed.data.rss.channel.item ?? []).slice(0, 20).flatMap((candidate): RawItem[] => {
     const row = item.safeParse(candidate);
     if (!row.success) return [];
     const publishedAt = new Date(row.data.pubDate);
     if (!Number.isFinite(publishedAt.valueOf()) || publishedAt < since) return [];
-    const publisher = typeof row.data.source === "string" ? row.data.source : / - ([^-]+)$/.exec(row.data.title)?.[1] ?? "Google News";
-    return [{ title: row.data.title.replace(/ - [^-]+$/, "").trim(), url: row.data.link, sourceName: publisher.trim().slice(0, 120), publishedAt, type }];
+    const publisher = (typeof row.data.source === "string" ? row.data.source : / - ([^-]+)$/.exec(row.data.title)?.[1] ?? "Google News").trim();
+    const title = row.data.title.replace(/ - [^-]+$/, "").trim();
+    const key = title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (SKIP_PUBLISHER.test(publisher) || seen.has(key)) return [];
+    seen.add(key);
+    return [{ title, url: row.data.link, sourceName: publisher.slice(0, 120), publishedAt, type }];
   });
 }
 

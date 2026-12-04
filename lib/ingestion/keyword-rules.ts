@@ -10,7 +10,7 @@ const keywords: Record<string, RegExp> = {
   china_supply_chain: /china.{0,24}(supply|export|import)|chinese supply/,
   middle_east_conflict: /middle east|west asia|strait of hormuz|red sea|\biran\b|\bisrael\b|\bgaza\b|hezbollah|houthis?|\byemen\b/,
   russia_sanctions: /russia.{0,30}(sanction|price cap)|sanction.{0,30}russia|russian oil/,
-  armed_conflict: /\bwars?\b|\bmissiles?\b|air ?strikes?|drone (attack|strike)s?|cease-?fire|invasion|\binvade[sd]?\b|military (escalation|offensive|operation|action|strikes?)|\btroops\b|shelling|hostilities|\bnato\b|ukraine|taiwan strait|line of control|india.{0,12}pakistan|pakistan.{0,12}india|border (clash|tension)s?/,
+  armed_conflict: /(?<!\b(civil|revolutionary|price|trade|culture|bidding|talent|word|star|turf|format|console|streaming) )\bwars?\b|\bmissiles?\b|air ?strikes?|drone (attack|strike)s?|cease-?fire|invasion|\binvade[sd]?\b|military (escalation|offensive|operation|action|strikes?)|\btroops\b|shelling|hostilities|\bnato\b|ukraine|taiwan strait|line of control|india.{0,12}pakistan|pakistan.{0,12}india|border (clash|tension)s?/,
   us_economy: /\bu\.?s\.? (jobs|payrolls|inflation|cpi|gdp|economy|recession|retail sales|consumer spending|growth)\b|non-?farm payrolls|jobless claims/,
   global_equity_markets: /wall street|s&p 500|\bnasdaq\b|dow jones|\bnikkei\b|hang seng|global (markets?|stocks|equities|sell-?off)|world markets|\bvix\b/,
   monsoon_rural_demand: /monsoon|rural demand|rainfall forecast/,

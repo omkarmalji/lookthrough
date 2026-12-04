@@ -43,6 +43,8 @@ describe("global keyword rules", () => {
 
   it("leaves unrelated words alone", () => {
     expect(slugs("Software firm issues a warning on margins")).not.toContain("armed_conflict");
+    expect(slugs("Accurate maps key to victory in the Revolutionary War")).not.toContain("armed_conflict");
+    expect(slugs("Republicans' civil war over the budget deepens")).not.toContain("armed_conflict");
     expect(slugs("Local football club wins the cup")).toEqual([]);
   });
 });
@@ -50,6 +52,8 @@ describe("global keyword rules", () => {
 describe("Google News topics", () => {
   it("strips the publisher suffix and keeps recent items", () => {
     const xml = `<rss><channel><item><title>Fed holds rates steady - Reuters</title><link>https://example.com/a</link><pubDate>Fri, 04 Dec 2026 10:00:00 GMT</pubDate><source url="https://reuters.com">Reuters</source></item>
+      <item><title>Fed holds rates steady - WSMV</title><pubDate>Fri, 04 Dec 2026 11:00:00 GMT</pubDate></item>
+      <item><title>Fed holds rates steady - Axios</title><pubDate>Fri, 04 Dec 2026 11:00:00 GMT</pubDate></item>
       <item><title>Old story - AP</title><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate></item></channel></rss>`;
     const rows = parseTopicFeed(xml, "news", new Date("2026-12-03T00:00:00Z"));
     expect(rows).toHaveLength(1);
