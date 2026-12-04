@@ -8,11 +8,13 @@ import type { ExposureSummary } from "@/lib/engine/exposure";
 import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
 import { stripDashes } from "@/lib/compliance/guard";
 
-export function Exposure({ summary }: { summary: ExposureSummary }) {
+type EstimatedFund = { parentId: string; name: string; basis: string; valueInr: number };
+
+export function Exposure({ summary, estimated = [] }: { summary: ExposureSummary; estimated?: EstimatedFund[] }) {
   if (!summary.totalInr) return <EmptyState title="No exposure to show" description="Add holdings to see the underlying companies, sectors and factors." />;
   const tree = summary.sectors.map((sector) => ({
     name: sector.key, size: sector.valueInr,
-    children: sector.key === "Unmapped" ? summary.unmapped.map((item) => ({ name: item.name, size: item.valueInr }))
+    children: sector.key === "Not broken down" ? summary.unmapped.map((item) => ({ name: item.name, size: item.valueInr }))
       : summary.companies.filter((item) => (item.sector ?? "Other") === sector.key).map((item) => ({ name: item.name, size: item.valueInr })),
   }));
   const flow = lookthroughLinks(summary);
@@ -66,11 +68,17 @@ export function Exposure({ summary }: { summary: ExposureSummary }) {
         </tr>)}</tbody>
       </table>
     </section>
-    {summary.unmapped.length > 0 && <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Unmapped holdings</h2>
+    {(estimated.length > 0 || summary.unmapped.length > 0) && <section className="rounded-lg border bg-card p-4 sm:p-5 xl:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-2xl">Estimated look-through</h2>
         <Link href="/app/import#manual" className={buttonVariants({ variant: "outline" })}>Add constituents</Link>
       </div>
-      <ul className="mt-3 divide-y">{summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><Link href={`/app/import?parent=${item.parentId}#manual`} className="text-brand hover:underline">{stripDashes(item.name)}</Link><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
+      <p className="mt-1 text-sm text-muted-foreground">These funds have no disclosed portfolio here yet, so their holdings are estimated from the index they track, their category benchmark or their asset class. Index weights use full market capitalisation. Add the fund&apos;s monthly portfolio to replace an estimate.</p>
+      <ul className="mt-3 divide-y">{estimated.map((item) => <li key={item.parentId} className="flex justify-between gap-3 py-2 text-sm">
+        <span><Link href={`/app/import?parent=${item.parentId}#manual`} className="text-brand hover:underline">{stripDashes(item.name)}</Link>
+          <span className="block text-xs text-muted-foreground">{stripDashes(item.basis)}</span></span>
+        <span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(summary.totalInr ? (item.valueInr / summary.totalInr) * 100 : 0)}</span>
+      </li>)}
+      {summary.unmapped.map((item) => <li key={item.parentId} className="flex justify-between gap-2 py-2 text-sm"><Link href={`/app/import?parent=${item.parentId}#manual`} className="text-brand hover:underline">{stripDashes(item.name)}</Link><span className="num whitespace-nowrap" title={formatInr(item.valueInr)}>{formatInrShort(item.valueInr)} · {formatPct(item.pct)}</span></li>)}</ul>
     </section>}
   </div>;
 }
@@ -79,7 +87,8 @@ const TOP_COMPANIES = 12;
 
 /** Links from each holding (direct shares, funds, PMS, AIF) to its top underlying companies. */
 function lookthroughLinks(summary: ExposureSummary): { links: FlowLink[]; holdings: string[] } {
-  const holdingName = (via: string) => via === "Direct" ? "Direct shares" : stripDashes(via);
+  // Group by what is actually held: the first step of a path such as "Fund > NIFTY 500 index (estimated weights)".
+  const holdingName = (via: string) => via === "Direct" ? "Direct shares" : stripDashes(via.split(" > ")[0]);
   const top = summary.companies.slice(0, TOP_COMPANIES);
   const sums = new Map<string, number>();
   const add = (source: string, target: string, value: number) => {
@@ -90,7 +99,7 @@ function lookthroughLinks(summary: ExposureSummary): { links: FlowLink[]; holdin
   for (const [i, company] of summary.companies.entries()) {
     for (const source of company.sources) add(holdingName(source.via), i < TOP_COMPANIES ? stripDashes(company.name) : "Other companies", source.valueInr);
   }
-  for (const item of summary.unmapped) add(holdingName(item.name.replace(/^Unmapped \((.+)\)$/, "$1")), "Not disclosed", item.valueInr);
+  for (const item of summary.unmapped) add(holdingName(item.name.replace(/^Not broken down \((.+)\)$/, "$1")), "Not disclosed", item.valueInr);
   const links = [...sums].map(([key, value]) => {
     const [source, target] = JSON.parse(key) as [string, string];
     return { source, target, value };

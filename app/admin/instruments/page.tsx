@@ -1,4 +1,4 @@
-import { and, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { holdings, instrumentConstituents, instruments } from "@/lib/db/schema";
 import { requireAdmin } from "@/lib/auth/session";
@@ -19,7 +19,7 @@ export default async function Instruments({ searchParams }: PageProps<"/admin/in
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
   const match = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const [rows, assetList] = await Promise.all([
-    db.select().from(instruments).where(and(isNull(instruments.ownerOrgId), search ? or(
+    db.select().from(instruments).where(and(isNull(instruments.ownerOrgId), eq(instruments.synthetic, false), search ? or(
       ilike(instruments.name, match), ilike(instruments.isin, match), ilike(instruments.nseSymbol, match), ilike(instruments.amfiCode, match),
     ) : undefined)).orderBy(instruments.name).limit(150),
     // Every AMFI scheme is in the master; offer the funds clients hold or that already have a disclosure.

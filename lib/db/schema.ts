@@ -38,6 +38,8 @@ export const constituentSource = pgEnum("constituent_source", [
   "pms_factsheet",
   "aif_statement",
   "manual",
+  // Look-through derived from an index or category benchmark, used only until a real disclosure exists.
+  "estimate",
 ]);
 export const portfolioSource = pgEnum("portfolio_source", [
   "cas",
@@ -135,6 +137,10 @@ export const instruments = pgTable(
     industry: text("industry"),
     // Set for private instruments an org created (its own PMS, AIF or unlisted entry).
     ownerOrgId: uuid("owner_org_id").references(() => orgs.id, { onDelete: "cascade" }),
+    // Index and asset class nodes used only inside look-through; never offered when mapping holdings.
+    synthetic: boolean("synthetic").notNull().default(false),
+    // Index a fund or ETF tracks, as its exchange or AMC states it (for example "Nifty Private Bank").
+    benchmark: text("benchmark"),
     createdAt: createdAt(),
   },
   (t) => [index("instruments_symbol_idx").on(t.nseSymbol), index("instruments_owner_idx").on(t.ownerOrgId)],

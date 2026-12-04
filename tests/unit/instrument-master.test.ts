@@ -32,7 +32,7 @@ describe("instrument master lists", () => {
   it("keeps one row per ISIN and gives listed ETFs their AMFI names", () => {
     const merged = mergeMaster(equities, etfs, schemes);
     expect(merged).toHaveLength(5);
-    expect(merged.find((row) => row.isin === "INF179KC1981")).toEqual({ isin: "INF179KC1981", name: "HDFC Nifty Private Bank ETF", type: "etf", nseSymbol: "HDFCPVTBAN", amfiCode: "150000" });
+    expect(merged.find((row) => row.isin === "INF179KC1981")).toEqual({ isin: "INF179KC1981", name: "HDFC Nifty Private Bank ETF", type: "etf", nseSymbol: "HDFCPVTBAN", amfiCode: "150000", benchmark: "Nifty Private Bank", industry: "Equity Scheme - Flexi Cap Fund" });
     expect(merged.find((row) => row.isin === "INF204KB14I2")?.type).toBe("etf");
   });
 });

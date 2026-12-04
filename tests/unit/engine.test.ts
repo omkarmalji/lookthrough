@@ -42,12 +42,12 @@ describe("look-through", () => {
     expect(byParent.get("ppfc")?.map((c) => c.childId).sort()).toEqual(["hdfc", "infy"]);
   });
 
-  it("splits fund value into companies and an unmapped bucket", () => {
+  it("splits fund value into companies and a cash and other assets remainder", () => {
     const lines = lookThrough([{ holdingId: "h1", instrumentId: "ppfc", valueInr: 1000 }], byParent, instruments);
     const by = Object.fromEntries(lines.map((l) => [l.name, l.valueInr]));
     expect(by["HDFC Bank"]).toBeCloseTo(400);
     expect(by["Infosys"]).toBeCloseTo(300);
-    expect(by["Unmapped (Parag Parikh Flexi Cap)"]).toBeCloseTo(300);
+    expect(by["Cash and other assets (Parag Parikh Flexi Cap)"]).toBeCloseTo(300);
     expect(totalValue(lines)).toBeCloseTo(1000);
   });
 
@@ -74,11 +74,11 @@ describe("look-through", () => {
     expect(hdfc.paths).toEqual(["Some Fund of Funds > Parag Parikh Flexi Cap"]);
   });
 
-  it("stops at max depth and treats an undisclosed fund as unmapped", () => {
+  it("stops at max depth and marks an undisclosed fund as not broken down", () => {
     const lines = lookThrough([{ holdingId: "h1", instrumentId: "nodisc", valueInr: 250 }], byParent, instruments);
     expect(lines).toHaveLength(1);
     expect(lines[0].underlyingInstrumentId).toBeNull();
-    expect(lines[0].name).toBe("Unmapped (Fund Without Disclosure)");
+    expect(lines[0].name).toBe("Not broken down (Fund Without Disclosure)");
     const shallow = lookThrough([{ holdingId: "h1", instrumentId: "fof", valueInr: 100 }], byParent, instruments, 1);
     expect(shallow.every((l) => l.underlyingInstrumentId === null)).toBe(true);
   });
@@ -120,7 +120,8 @@ describe("exposure", () => {
 
   it("totals and percentages add up", () => {
     expect(ex.totalInr).toBeCloseTo(2000);
-    expect(ex.companies.reduce((s, c) => s + c.pct, 0) + ex.unmapped.reduce((s, u) => s + u.pct, 0)).toBeCloseTo(100);
+    const remainder = ex.sectors.find((s) => s.key === "Cash and other assets")?.pct ?? 0;
+    expect(ex.companies.reduce((s, c) => s + c.pct, 0) + ex.unmapped.reduce((s, u) => s + u.pct, 0) + remainder).toBeCloseTo(100);
   });
 
   it("aggregates factors split by direction and marks unreviewed", () => {
@@ -142,9 +143,9 @@ describe("exposure", () => {
     );
   });
 
-  it("groups by sector including unmapped", () => {
+  it("groups by sector including the uncovered remainder", () => {
     expect(ex.sectors.find((s) => s.key === "Financials")!.valueInr).toBeCloseTo(1200);
-    expect(ex.sectors.find((s) => s.key === "Unmapped")!.valueInr).toBeCloseTo(300);
+    expect(ex.sectors.find((s) => s.key === "Cash and other assets")!.valueInr).toBeCloseTo(300);
   });
 });
 

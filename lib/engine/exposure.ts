@@ -70,6 +70,11 @@ export function computeExposure(
   const factorAgg = new Map<string, FactorExposure>();
 
   for (const line of lines) {
+    if (!line.underlyingInstrumentId && line.residual) {
+      sectors.set("Cash and other assets", (sectors.get("Cash and other assets") ?? 0) + line.valueInr);
+      industries.set("Cash and other assets", (industries.get("Cash and other assets") ?? 0) + line.valueInr);
+      continue;
+    }
     if (!line.underlyingInstrumentId) {
       unmapped.push({
         parentId: line.unmappedParentId ?? "",
@@ -77,8 +82,8 @@ export function computeExposure(
         valueInr: line.valueInr,
         pct: pct(line.valueInr, totalInr),
       });
-      sectors.set("Unmapped", (sectors.get("Unmapped") ?? 0) + line.valueInr);
-      industries.set("Unmapped", (industries.get("Unmapped") ?? 0) + line.valueInr);
+      sectors.set("Not broken down", (sectors.get("Not broken down") ?? 0) + line.valueInr);
+      industries.set("Not broken down", (industries.get("Not broken down") ?? 0) + line.valueInr);
       continue;
     }
     const inst = instruments.get(line.underlyingInstrumentId);

@@ -3,6 +3,7 @@
   "regions": ["hnd1"],
   "crons": [
     { "path": "/api/jobs/refresh-demo", "schedule": "0 19 * * *" },
-    { "path": "/api/jobs/sync-instruments", "schedule": "30 21 * * 6" }
+    { "path": "/api/jobs/sync-instruments", "schedule": "30 21 * * 6" },
+    { "path": "/api/jobs/sync-indices", "schedule": "30 1 * * 0" }
   ]
 }

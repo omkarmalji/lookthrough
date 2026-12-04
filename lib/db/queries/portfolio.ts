@@ -55,6 +55,7 @@ export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: 
   const indexedTags = tagsByInstrument(tags);
   const constituents = latestConstituents(links.filter((link) => link.asOf <= today).map((link) => ({
     parentId: link.parentInstrumentId, childId: link.childInstrumentId, asOf: link.asOf, weightPct: link.weightPct,
+    estimated: link.source === "estimate",
   })));
   const valued = positions.map((position) => {
     const { holding, instrument, portfolio } = position;
@@ -71,5 +72,21 @@ export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: 
     rows.map(({ holding, valueInr }) => ({ holdingId: holding.id, instrumentId: holding.instrumentId, valueInr })),
     constituents, instrumentMap,
   );
-  return { people, valued, quotes, instrumentMap, factorMap, tags: indexedTags, expand };
+  /** Held funds whose look-through is an estimate, with the basis shown to the user. */
+  const estimatedFunds = (rows: typeof valued) => {
+    const out = new Map<string, { parentId: string; name: string; basis: string; valueInr: number }>();
+    for (const { instrument, valueInr } of rows) {
+      const parts = constituents.get(instrument.id);
+      if (!parts?.length || !parts.every((part) => part.estimated) || instrument.synthetic) continue;
+      const basis = parts.map((part) => {
+        const name = (instrumentMap.get(part.childId)?.name ?? "").replace(/ index \(estimated weights\)$/, "");
+        return parts.length > 1 ? `${name} ${Math.round(part.weightPct)}%` : name;
+      }).join(", ");
+      const entry = out.get(instrument.id) ?? { parentId: instrument.id, name: instrument.name, basis, valueInr: 0 };
+      entry.valueInr += valueInr;
+      out.set(instrument.id, entry);
+    }
+    return [...out.values()].sort((a, b) => b.valueInr - a.valueInr);
+  };
+  return { people, valued, quotes, instrumentMap, factorMap, tags: indexedTags, expand, estimatedFunds };
 }

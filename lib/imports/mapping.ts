@@ -3,7 +3,8 @@ import { instruments } from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db/client";
 import { masterKinds, type ImportRow, type InstrumentPick, type ReviewRow } from "./csv";
 
-export const visibleInstrument = (orgId: string) => or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId));
+// Index and asset class nodes exist only inside look-through and are never offered for a holding.
+export const visibleInstrument = (orgId: string) => and(eq(instruments.synthetic, false), or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId)));
 
 const fields = { id: instruments.id, name: instruments.name, isin: instruments.isin, nseSymbol: instruments.nseSymbol };
 
@@ -41,7 +42,7 @@ async function suggestInstruments(db: DbOrTx, orgId: string, items: { ord: numbe
     from jsonb_to_recordset(${JSON.stringify(items)}::jsonb) as q(ord int, name text, kind text)
     cross join lateral (
       select c.id, c.name, c.isin, c.nse_symbol from ${instruments} c
-      where (c.owner_org_id is null or c.owner_org_id = ${orgId}) and c.type::text = q.kind
+      where (c.owner_org_id is null or c.owner_org_id = ${orgId}) and not c.synthetic and c.type::text = q.kind
         and c.name operator(extensions.%) q.name and extensions.similarity(c.name, q.name) >= ${SUGGEST_SIMILARITY}
       order by extensions.similarity(c.name, q.name) desc, c.id limit 1
     ) i`);

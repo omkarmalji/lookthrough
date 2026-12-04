@@ -28,7 +28,7 @@ export default async function ClientDetail({ params, searchParams }: PageProps<"
           aria-current={tab === name ? "page" : undefined} className={buttonVariants({ variant: tab === name ? "secondary" : "ghost", className: "capitalize" })}>{name}</Link>)}
       </nav>} />
     {tab === "portfolio" && <Holdings data={data} />}
-    {tab === "exposure" && <Exposure summary={data.exposure} />}
+    {tab === "exposure" && <Exposure summary={data.exposure} estimated={data.estimated} />}
     {tab === "cards" && (cards.length ? <div className="grid gap-4 xl:grid-cols-2">{cards.map((card) => <ImpactCard key={card.id} id={card.id} eventId={card.eventId}
       eventType={card.event.type} severity={card.event.severity} body={card.body} pinned={card.pinned} seen={Boolean(card.seenAt)} update={updateCard} clientId={id} />)}</div>
       : <EmptyState title="No impact cards" description="Material events for this client will appear here." />)}

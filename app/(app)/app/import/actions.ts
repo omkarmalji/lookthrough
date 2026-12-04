@@ -15,6 +15,7 @@ import { EXTRACT_SYSTEM, extractUserPrompt } from "@/lib/llm/prompts/extract";
 import { ConstituentExtraction } from "@/lib/llm/schemas";
 import { istDateString } from "@/lib/format/dates";
 import { casImportRows } from "@/lib/imports/cas";
+import { refreshEstimates } from "@/lib/db/queries/estimates";
 
 export async function reviewCsv(form: FormData): Promise<Review> {
   const { user, org } = await requireWorkspace();
@@ -78,6 +79,8 @@ export async function confirmImport(values: unknown) {
   const rows = result.data.rows.map((row) => ({ ...row, instrumentId: row.instrumentId ?? created.get(privateInstrumentKey(row.label!, row.kind!))! }));
   const saved = await writeHoldingsCsv(workspace, result.data.source, rows);
   if (!saved) return { ok: false, message: "Provide a client name for each row and select instruments visible to your workspace." };
+  // Funds without a disclosed portfolio get an estimated look-through straight away (database only, no external calls).
+  await refreshEstimates({ instrumentIds: [...new Set(rows.map((row) => row.instrumentId))] });
   await matchWorkspace(workspace.org.id, false);
   revalidatePath("/app", "layout");
   const privateNote = created.size ? ` ${created.size} kept as private instruments.` : "";
@@ -112,7 +115,8 @@ export async function addManualPosition(form: FormData) {
   const parsed = parseConstituents(typeof raw === "string" ? raw.slice(0, 20_000) : "");
   if (!parsed.success) return { ok: false, message: "Use one symbol and weight per line. Combined weights must be 100% or less." };
   try {
-    await saveManualPosition(workspace, { ...result.data, constituentRows: parsed.data });
+    const instrumentId = await saveManualPosition(workspace, { ...result.data, constituentRows: parsed.data });
+    if (instrumentId) await refreshEstimates({ instrumentIds: [instrumentId] });
   } catch (error) {
     return { ok: false, message: error instanceof Error && !("query" in error) ? error.message : "The position could not be saved." };
   }

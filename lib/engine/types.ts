@@ -24,6 +24,8 @@ export interface ConstituentLite {
   childId: string;
   weightPct: number;
   asOf: string; // yyyy-MM-dd
+  /** Derived from an index or category benchmark rather than disclosed. */
+  estimated?: boolean;
 }
 
 export interface HoldingValue {
@@ -52,6 +54,8 @@ export interface LookthroughLine {
   underlyingInstrumentId: string | null;
   /** For unmapped buckets: the parent whose weight was not covered. */
   unmappedParentId?: string;
+  /** Weight a disclosure leaves uncovered (cash, receivables), as opposed to a fund with no breakdown. */
+  residual?: boolean;
   name: string;
   valueInr: number;
   /** Readable routes, e.g. "Direct" or "Parag Parikh Flexi Cap". */

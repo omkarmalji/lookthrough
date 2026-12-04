@@ -11,6 +11,7 @@ import { matchEvents } from "./match-events";
 import { refreshAmfi, refreshYahoo } from "./prices";
 import { refreshDemoDates } from "./refresh-demo";
 import { syncInstruments } from "./sync-instruments";
+import { syncIndices } from "./sync-indices";
 
 export const jobs = {
   "refresh-demo": { label: "Roll sample data to today", run: refreshDemoDates, schedule: "45 0 * * *" },
@@ -19,6 +20,7 @@ export const jobs = {
   "ingest-macro": { label: "Macro observations", run: ingestMacro, schedule: "0 7 * * *" },
   "ingest-news": { label: "Global news", run: () => ingestSources([gdelt]), schedule: "*/30 * * * *" },
   "sync-instruments": { label: "NSE and AMFI instrument lists", run: syncInstruments, schedule: "30 6 * * 0" },
+  "sync-indices": { label: "NSE index weights and fund estimates", run: syncIndices, schedule: "0 7 * * 0" },
   "prices-amfi": { label: "AMFI fund NAVs", run: refreshAmfi, schedule: "10 21 * * *" },
   "prices-yahoo": { label: "Prototype NSE closes", run: refreshYahoo, schedule: "0 7 * * 1-6" },
   "classify-events": { label: "Classify events", run: classifyEvents, schedule: "4,19,34,49 * * * *" },

@@ -136,7 +136,7 @@ export async function saveManualPosition(scope: Scope, input: {
     if (existing) {
       if (!input.constituentRows.length) throw new Error("Paste at least one constituent for the selected instrument.");
       await writeConstituents(tx, orgId, existing.id, input.asOf, input.constituentRows);
-      return;
+      return existing.id;
     }
 
     const people = await tx.query.clients.findMany({ where: eq(clients.orgId, orgId) });
@@ -165,5 +165,6 @@ export async function saveManualPosition(scope: Scope, input: {
       nriRoute: person.residency === "resident" ? null : input.route,
       fundingAccount: person.residency === "resident" ? null : input.account,
     });
+    return instrument.id;
   });
 }

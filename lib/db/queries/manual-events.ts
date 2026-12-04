@@ -8,7 +8,7 @@ export async function eventOptions(userId: string, orgId: string | null) {
     const [availableFactors, universe] = await Promise.all([
       tx.select().from(factors).orderBy(factors.name),
       tx.select({ name: instruments.name, id: instruments.id, symbol: instruments.nseSymbol }).from(instruments)
-        .where(orgId ? or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId)) : isNull(instruments.ownerOrgId)).orderBy(instruments.name).limit(500),
+        .where(and(eq(instruments.synthetic, false), orgId ? or(isNull(instruments.ownerOrgId), eq(instruments.ownerOrgId, orgId)) : isNull(instruments.ownerOrgId))).orderBy(instruments.name).limit(500),
     ]);
     return { factors: availableFactors, universe };
   });

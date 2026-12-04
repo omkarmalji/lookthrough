@@ -13,7 +13,7 @@ type Entry = { name: string; size: number; children?: Entry[] };
 export function ExposureTreemap({ data }: { data: Entry[] }) {
   const total = data.reduce((sum, sector) => sum + sector.size, 0) || 1;
   const ref = useEChart((theme) => {
-    const sectorColour = (i: number, name: string) => name === "Unmapped" ? theme.palette[4] : theme.palette[i % 4];
+    const sectorColour = (i: number, name: string) => name === "Not broken down" ? theme.palette[4] : theme.palette[i % 4];
     const nodes = [...data].sort((a, b) => b.size - a.size).map((sector, i) => {
       const colour = sectorColour(i, sector.name);
       const text = labelOn(colour, theme);

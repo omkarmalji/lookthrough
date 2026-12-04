@@ -12,6 +12,6 @@ export default async function ExposurePage({ searchParams }: PageProps<"/app/exp
   const data = await getClientPortfolio(workspace, typeof client === "string" ? client : undefined);
   return <>
     <PageHeading title="Exposure" description="The companies, sectors and factors behind your holdings." aside={<ClientPicker people={data.people} selected={data.client?.id} />} />
-    <Exposure summary={data.exposure} />
+    <Exposure summary={data.exposure} estimated={data.estimated} />
   </>;
 }

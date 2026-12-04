@@ -4,15 +4,20 @@ export const MAX_DEPTH = 3;
 const POOLED: ReadonlySet<string> = new Set(["mf", "etf", "pms_strategy", "aif"]);
 export const DIRECT = "Direct";
 
-/** Keep only the latest as_of disclosure per parent and index by parent id. */
+/**
+ * Keep only the latest as_of disclosure per parent and index by parent id. A real disclosure
+ * always wins over an estimate, however much newer the estimate is.
+ */
 export function latestConstituents(rows: ConstituentLite[]): Map<string, ConstituentLite[]> {
+  const disclosed = new Set(rows.filter((r) => !r.estimated).map((r) => r.parentId));
+  const usable = rows.filter((r) => !r.estimated || !disclosed.has(r.parentId));
   const latest = new Map<string, string>();
-  for (const r of rows) {
+  for (const r of usable) {
     const cur = latest.get(r.parentId);
     if (!cur || r.asOf > cur) latest.set(r.parentId, r.asOf);
   }
   const out = new Map<string, ConstituentLite[]>();
-  for (const r of rows) {
+  for (const r of usable) {
     if (latest.get(r.parentId) !== r.asOf) continue;
     const list = out.get(r.parentId) ?? [];
     list.push(r);
@@ -26,9 +31,9 @@ export function unmappedKey(parentId: string) {
 }
 
 /**
- * Expand holdings through fund and strategy constituents down to companies.
- * Uncovered weight (and pooled vehicles with no disclosure) becomes an
- * "Unmapped" line named after its parent.
+ * Expand holdings through fund and strategy constituents down to companies. Weight a disclosure
+ * does not cover becomes a "Cash and other assets" line; a pooled vehicle with no constituents at
+ * all (estimates normally prevent this) becomes a "Not broken down" line named after it.
  */
 export function lookThrough(
   holdings: HoldingValue[],
@@ -61,7 +66,7 @@ export function lookThrough(
     if (!children?.length || depth >= maxDepth) {
       if (inst && POOLED.has(inst.type)) {
         // A fund or strategy with no usable disclosure: all of it is unmapped.
-        add(unmappedKey(instrumentId), { underlyingInstrumentId: null, unmappedParentId: instrumentId, name: `Unmapped (${name})` }, value, path === DIRECT ? name : path);
+        add(unmappedKey(instrumentId), { underlyingInstrumentId: null, unmappedParentId: instrumentId, name: `Not broken down (${name})` }, value, path === DIRECT ? name : path);
       } else {
         add(instrumentId, { underlyingInstrumentId: instrumentId, name }, value, path);
       }
@@ -78,7 +83,7 @@ export function lookThrough(
     if (covered < 100) {
       add(
         unmappedKey(instrumentId),
-        { underlyingInstrumentId: null, unmappedParentId: instrumentId, name: `Unmapped (${name})` },
+        { underlyingInstrumentId: null, unmappedParentId: instrumentId, name: `Cash and other assets (${name})`, residual: true },
         (value * (100 - covered)) / 100,
         nextChain.join(" > "),
       );

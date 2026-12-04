@@ -13,7 +13,7 @@ export async function getClientPortfolio({ user, org }: Scope, clientId?: string
   const client = clientId ? data.people.find((person) => person.id === clientId) : data.people[0];
   const rows = data.valued.filter(({ portfolio }) => portfolio.clientId === client?.id);
   const exposure = computeExposure(data.expand(rows), data.instrumentMap, data.tags, data.factorMap);
-  return { client, rows, exposure, people: data.people, quotes: data.quotes };
+  return { client, rows, exposure, estimated: data.estimatedFunds(rows), people: data.people, quotes: data.quotes };
 }
 
 export async function getClientsDirectory({ user, org }: Scope) {

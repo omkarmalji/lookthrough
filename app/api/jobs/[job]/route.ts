@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+// Index sync pauses between NSE files and can take about a minute.
+export const maxDuration = 300;
 import { isJobName, runJob } from "@/lib/jobs/registry";
 
 function authorized(request: Request, expected: string | undefined) {
@@ -8,7 +10,7 @@ function authorized(request: Request, expected: string | undefined) {
   return Boolean(expected) && expected !== "change-me" && token.length === Buffer.byteLength(expected!) && timingSafeEqual(token, Buffer.from(expected!));
 }
 
-const CRON_JOBS = new Set(["refresh-demo", "sync-instruments"] as const);
+const CRON_JOBS = new Set(["refresh-demo", "sync-instruments", "sync-indices"] as const);
 
 /** Vercel Cron calls GET with CRON_SECRET; only the demo date roll and the weekly instrument list sync are exposed this way. */
 export async function GET(request: Request, { params }: RouteContext<"/api/jobs/[job]">) {

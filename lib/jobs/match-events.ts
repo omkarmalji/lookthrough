@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { refreshEstimates } from "@/lib/db/queries/estimates";
 import { getDb } from "@/lib/db/client";
 import { eventEntities, eventFactors, events, impactCards, impacts, orgs, prices, llmAuditLog } from "@/lib/db/schema";
 import { loadPortfolioData } from "@/lib/db/queries/portfolio";
@@ -177,6 +178,8 @@ async function computeWorkspace(orgId: string) {
 
 export async function matchEvents() {
   const db = getDb();
+  // Any fund that slipped past an import hook still gets an estimated look-through before matching.
+  await refreshEstimates();
   const workspaces = await db.select({ id: orgs.id }).from(orgs);
   const counts = { impacts: 0, cards: 0, narrated: 0 };
   for (const { id } of workspaces) {
