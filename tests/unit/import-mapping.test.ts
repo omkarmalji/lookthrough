@@ -37,6 +37,10 @@ describe("template instrument mapping", () => {
       "PMS,Secret PMS,PMS strategy,100,,,,,,,",
     ].join("\n"));
     expect(errors).toEqual([]);
+    const foreign = parseHoldingsCsv(`${head},Client,Currency,Current value (currency),FX rate (INR)\nPaasa,iShares Core EURO STOXX 50,International ETF,,,2,,,,,,,USD,100,88\n`);
+    expect(foreign.errors).toEqual([]);
+    const [paasa] = await asUser(db, user, async (client) => mapTemplateRows(drizzle(client, { schema }) as unknown as DbOrTx, org, foreign.rows));
+    expect([paasa.instrument, paasa.suggested ?? false, paasa.private]).toEqual([null, false, true]);
     const mapped = await asUser(db, user, async (client) => mapTemplateRows(drizzle(client, { schema }) as unknown as DbOrTx, org, rows));
     const view = mapped.map((row) => [row.label, row.instrument?.name ?? null, row.suggested ?? false, row.private ?? false]);
     expect(view).toEqual([

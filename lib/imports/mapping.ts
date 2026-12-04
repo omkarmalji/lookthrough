@@ -60,13 +60,15 @@ export async function mapTemplateRows(db: DbOrTx, orgId: string, rows: ImportRow
   const byLabel = new Map((await mapRows(db, orgId, retry.map((row) => ({ ...row, symbol: row.label! }))))
     .map((row) => [row.line, row.instrument]));
   const exact = first.map((row) => ({ ...row, instrument: row.instrument ?? byLabel.get(row.line) ?? null }));
-  const listed = exact.filter((row) => !row.instrument && row.kind && masterKinds.includes(row.kind));
+  // Foreign currency holdings (a US broker account) are never in the Indian master, so they skip suggestions.
+  const listedHere = (row: ImportRow) => !!row.kind && masterKinds.includes(row.kind) && !row.currency;
+  const listed = exact.filter((row) => !row.instrument && listedHere(row));
   const suggestions = await suggestInstruments(db, orgId, listed.map((row) => ({ ord: row.line, name: row.label ?? row.symbol, kind: row.kind! })));
   return exact.map((row) => {
     if (row.instrument || !row.kind) return row;
     const suggestion = suggestions.get(row.line);
     if (suggestion) return { ...row, instrument: suggestion, suggested: true };
-    return masterKinds.includes(row.kind) ? row : { ...row, private: true };
+    return listedHere(row) ? row : { ...row, private: true };
   });
 }
 
