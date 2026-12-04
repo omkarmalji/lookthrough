@@ -8,7 +8,7 @@ import { stripDashes } from "@/lib/compliance/guard";
 import { formatDate } from "@/lib/format/dates";
 import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
 
-type Desk = { key: string; label: string; slugs: string[]; stories: GlobalStory[] };
+type Desk = { key: string; label: string; slugs: string[]; stories: GlobalStory[]; factorNames: { slug: string; name: string }[] };
 const SHOWN = 12;
 
 function Reach({ factors, clientId }: { factors: FactorExposure[]; clientId?: string }) {
@@ -42,7 +42,7 @@ export function GlobalDesks({ desks, factors, clientId }: { desks: Desk[]; facto
       <div>
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-medium">Latest stories</h3>
-          <Link href={`/app/events?scope=all&factor=${desk.slugs[0]}`} className="text-xs text-brand hover:underline">All in Events</Link>
+          <span className="flex flex-wrap gap-x-3 text-xs">{desk.factorNames.map((factor) => <Link key={factor.slug} href={`/app/events?scope=all&factor=${factor.slug}`} className="text-brand hover:underline">{factor.name} in Events</Link>)}</span>
         </div>
         {desk.stories.length ? <ul className="divide-y">
           {desk.stories.slice(0, SHOWN).map((story) => <li key={story.id}>

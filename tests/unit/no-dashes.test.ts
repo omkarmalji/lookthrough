@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOTS = ["app", "components", "lib/llm", "lib/compliance", "scripts/data"];
+const ROOTS = ["app", "components", "lib/llm", "lib/compliance", "lib/reference", "scripts/data"];
 const EXT = /\.(ts|tsx|md|json|csv|css)$/;
 const DASHES = /[–—]/;
 

@@ -47,6 +47,7 @@ export async function getGlobalStories({ user, org }: Scope, days = 10) {
         inArray(factors.slug, slugs),
       ))
       .orderBy(desc(events.severity), desc(events.publishedAt)).limit(600);
+    const names = new Map((await tx.select({ slug: factors.slug, name: factors.name }).from(factors).where(inArray(factors.slug, slugs))).map((row) => [row.slug, row.name]));
     const ids = [...new Set(rows.map((row) => row.event.id))];
     const touched = ids.length ? new Set((await tx.select({ id: impacts.eventId }).from(impacts)
       .where(and(eq(impacts.orgId, org.id), inArray(impacts.eventId, ids))))
@@ -60,7 +61,10 @@ export async function getGlobalStories({ user, org }: Scope, days = 10) {
       // Newest first within the desk, after removing duplicates that came in under several factors.
       const unique = uniqueByTitle([...new Map(members.map((story) => [story.id, story])).values()])
         .sort((a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf());
-      return { key: group.key, label: group.label, slugs: [...group.slugs], stories: unique };
+      return { key: group.key, label: group.label, slugs: [...group.slugs], stories: unique, factorNames: group.slugs.flatMap((slug) => {
+        const name = names.get(slug);
+        return name ? [{ slug, name }] : [];
+      }) };
     });
   });
 }

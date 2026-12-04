@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveTitle, parseFredCsv, seriesMove } from "@/lib/ingestion/fred";
+import { alreadyRaised, moveTitle, parseFredCsv, seriesMove } from "@/lib/ingestion/fred";
 import { keywordFactors } from "@/lib/ingestion/keyword-rules";
 import { parseTopicFeed } from "@/lib/ingestion/sources/google-news";
 import { addDaysIso } from "@/lib/format/dates";
@@ -26,6 +26,15 @@ describe("FRED CSV", () => {
     const values = [{ date: "2026-12-01", value: 4 }, { date: "2026-12-10", value: 3.75 }];
     const move = seriesMove(values, 7, addDaysIso)!;
     expect(moveTitle("Fed funds target (upper)", "%", move, 7)).toBe("Fed funds target (upper) down 0.25 points to 3.75% in 7 days");
+  });
+});
+
+describe("macro event once per move", () => {
+  it("skips a series that already raised an event inside the window", () => {
+    expect(alreadyRaised(null, "2026-12-10", 7, addDaysIso)).toBe(false);
+    expect(alreadyRaised("2026-12-04", "2026-12-10", 7, addDaysIso)).toBe(true);
+    expect(alreadyRaised("2026-12-03", "2026-12-10", 7, addDaysIso)).toBe(false);
+    expect(alreadyRaised("2026-12-09", "2026-12-10", 1, addDaysIso)).toBe(false);
   });
 });
 

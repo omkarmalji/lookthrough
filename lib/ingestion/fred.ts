@@ -53,3 +53,11 @@ export function moveTitle(name: string, unit: string, move: NonNullable<ReturnTy
   if (unit === "%") return `${name} ${way} ${Math.abs(move.change).toFixed(2)} points to ${move.latest.value.toFixed(2)}% ${span}`;
   return `${name} ${way} ${Math.abs(move.pct).toFixed(1)}% ${span}`;
 }
+
+/**
+ * A move stays above its rule for every day of the window after it happens.
+ * Raise it once: skip when the series already has an event inside the window.
+ */
+export function alreadyRaised(lastEventDate: string | null, latestDate: string, windowDays: number, addDays: (iso: string, days: number) => string) {
+  return lastEventDate !== null && lastEventDate > addDays(latestDate, -windowDays);
+}

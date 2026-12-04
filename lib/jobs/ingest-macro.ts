@@ -1,11 +1,11 @@
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { eventFactors, events, factors, macroObservations, macroSeries } from "@/lib/db/schema";
 import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { ruleSeverity } from "@/lib/engine/severity";
 import { eventDedupe } from "@/lib/ingestion/normalize";
-import { fetchFredSeries, moveTitle, seriesMove } from "@/lib/ingestion/fred";
+import { alreadyRaised, fetchFredSeries, moveTitle, seriesMove } from "@/lib/ingestion/fred";
 
 const moveRule = z.object({ window_days: z.number().int().positive(), pct: z.number().positive() });
 
@@ -34,12 +34,16 @@ export async function ingestMacro() {
     counts.observations += values.length;
     const move = seriesMove(values, rule.data.window_days, addDaysIso);
     if (!move || Math.abs(move.pct) < rule.data.pct || move.latest.date < addDaysIso(istDateString(), -12)) continue;
+    const sourceUrl = `https://fred.stlouisfed.org/series/${item.code}`;
+    const [previous] = await db.select({ at: events.publishedAt }).from(events)
+      .where(and(eq(events.sourceName, "FRED"), eq(events.sourceUrl, sourceUrl))).orderBy(desc(events.publishedAt)).limit(1);
+    if (alreadyRaised(previous ? istDateString(previous.at) : null, move.latest.date, rule.data.window_days, addDaysIso)) continue;
     const title = moveTitle(item.name, item.unit, move, rule.data.window_days);
     const publishedAt = new Date(`${move.latest.date}T00:00:00Z`);
     const severity = ruleSeverity({ type: "macro", title, sourceName: "FRED", macroMovePct: move.pct, macroRulePct: rule.data.pct });
     counts.added += await db.transaction(async (tx) => {
       const [event] = await tx.insert(events).values({
-        title, type: "macro", sourceName: "FRED", sourceUrl: `https://fred.stlouisfed.org/series/${item.code}`,
+        title, type: "macro", sourceName: "FRED", sourceUrl,
         publishedAt, severity: severity.severity, severityReason: severity.reason,
         dedupeHash: eventDedupe(title, "FRED", publishedAt), status: "classified",
         summary: `${item.name} moved from ${move.base.value} to ${move.latest.value} ${item.unit} between ${move.base.date} and ${move.latest.date}.`,

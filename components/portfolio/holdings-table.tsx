@@ -28,7 +28,7 @@ export function HoldingsTable({ rows, nri }: { rows: HoldingRow[]; nri: boolean 
   const [sort, setSort] = useState<Sort>("value");
   const [open, setOpen] = useState<Set<string>>(new Set());
 
-  const accounts = useMemo(() => [...Map.groupBy(rows, (row) => row.account)]
+  const accounts = useMemo(() => [...groupBy(rows, (row) => row.account)]
     .map(([name, group]) => ({ name, count: group.length, total: group.reduce((sum, row) => sum + row.valueInr, 0) }))
     .sort((a, b) => b.total - a.total), [rows]);
 
@@ -37,7 +37,7 @@ export function HoldingsTable({ rows, nri }: { rows: HoldingRow[]; nri: boolean 
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "asOf" ? b.asOf.localeCompare(a.asOf) || b.valueInr - a.valueInr : b.valueInr - a.valueInr),
   [rows, account, needle, sort]);
 
-  const classes = useMemo(() => [...Map.groupBy(filtered, (row) => row.type)]
+  const classes = useMemo(() => [...groupBy(filtered, (row) => row.type)]
     .map(([key, group]) => ({ key, label: group[0].typeLabel, rows: group, total: group.reduce((sum, row) => sum + row.valueInr, 0) }))
     .sort((a, b) => b.total - a.total), [filtered]);
   const shown = type ? classes.filter((group) => group.key === type) : classes;
@@ -116,6 +116,11 @@ export function HoldingsTable({ rows, nri }: { rows: HoldingRow[]; nri: boolean 
       })}
     </div>
   </div>;
+}
+
+/** Map.groupBy needs Safari 17.4; this keeps older iPads working. */
+function groupBy<T>(items: T[], key: (item: T) => string) {
+  return items.reduce((map, item) => map.set(key(item), [...(map.get(key(item)) ?? []), item]), new Map<string, T[]>());
 }
 
 function Chip({ active, onClick, label, count, total }: { active: boolean; onClick: () => void; label: string; count: number; total: number }) {
