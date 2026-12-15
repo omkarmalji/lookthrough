@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import Papa from "papaparse";
 import { z } from "zod";
 import type { Tx } from "@/lib/db/client";
-import { factorCategory, factors, instrumentConstituents, instrumentFactorExposures, instruments, unlistedQuotes, prices, taxRules } from "@/lib/db/schema";
+import { factorCategory, factors, instrumentConstituents, instrumentFactorExposures, instruments, prices, taxRules } from "@/lib/db/schema";
 import { addDaysIso } from "@/lib/format/dates";
 import { applyGlobalReference } from "@/lib/reference/global";
 import { demoId, demoNumber } from "./seed-ids";
@@ -45,13 +45,9 @@ export async function seedReference(tx: Tx, today: string) {
     const live = found.get(row.isin);
     return live ? [[row.nseSymbol, live.id] as const] : [];
   }));
-  const assetRows = [
-    ...schemeData.map((scheme) => ({ key: scheme.key, name: scheme.name, type: scheme.type, amfiCode: "amfiCode" in scheme ? scheme.amfiCode : null })),
-    { key: "unlisted-a", name: "Cedar Mobility Private Limited", type: "unlisted_equity" as const, amfiCode: null },
-    { key: "unlisted-b", name: "Western Grid Services Private Limited", type: "unlisted_equity" as const, amfiCode: null },
-  ];
+  const assetRows = schemeData.map((scheme) => ({ key: scheme.key, name: scheme.name, type: scheme.type, amfiCode: "amfiCode" in scheme ? scheme.amfiCode : null }));
   await tx.insert(instruments).values(assetRows.map(({ key, ...fields }) => ({
-    ...fields, id: demoId(`asset:${key}`), sector: fields.type === "unlisted_equity" ? "Industrials" : null,
+    ...fields, id: demoId(`asset:${key}`),
   }))).onConflictDoUpdate({ target: instruments.id, set: { amfiCode: sql`excluded.amfi_code`, name: sql`excluded.name` } });
   for (const asset of assetRows) idOf.set(asset.key, demoId(`asset:${asset.key}`));
   const findAsset = (key: string) => {
@@ -89,15 +85,6 @@ export async function seedReference(tx: Tx, today: string) {
   const factorIds = sql.join(tagRows.map((row) => sql`${row.factorId}::uuid`), sql`, `);
   await tx.execute(sql`update ${instrumentFactorExposures} set status = 'approved'
     where status = 'suggested' and (instrument_id, factor_id) in (select * from unnest(array[${instrumentIds}], array[${factorIds}]))`);
-  for (const [key, base] of [["unlisted-a", 450], ["unlisted-b", 860]] as const) {
-    for (const [index, price] of [base * .92, base, base * 1.13].entries()) {
-      await tx.insert(unlistedQuotes).values({
-        id: demoId(`quote:${key}:${index}`), instrumentId: findAsset(key),
-        sourceName: `Sample indication ${index + 1}`, price: Math.round(price), observedOn: addDaysIso(today, -(index + 1) * 3),
-      }).onConflictDoUpdate({ target: unlistedQuotes.id, set: { observedOn: sql`excluded.observed_on` } });
-    }
-  }
-
   await applyGlobalReference(tx, (slug) => demoId(`factor:${slug}`));
   await tx.insert(taxRules).values([
     { key: "equity_listed", value: { months: 12 }, effectiveFrom: "2024-07-23", note: "Income Tax Department, sale of shares." },
@@ -117,7 +104,6 @@ async function seedPrices(tx: Tx, today: string, idOf: Map<string, string>, sect
     return weekday !== 0 && weekday !== 6;
   });
   for (const [key, instrumentId] of idOf) {
-    if (key.startsWith("unlisted")) continue;
     const sector = sectorById.get(instrumentId) ?? "Funds";
     let close = 100 + demoNumber(key) * 2000;
     for (const date of dates) {

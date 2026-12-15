@@ -11,6 +11,7 @@ import { addDaysIso, istDateString } from "@/lib/format/dates";
 import { matchWorkspace } from "@/lib/jobs/match-events";
 import { sampleEvents } from "./data/events";
 import { demoId, demoNumber } from "./seed-ids";
+import { seedPrivateMarkets } from "./seed-private-markets";
 import { seedReference } from "./seed-reference";
 
 const names = [
@@ -132,8 +133,12 @@ async function main() {
       .innerJoin(orgs, eq(orgs.id, memberships.orgId))
       .where(and(inArray(memberships.userId, [firmUser, investorUser]), eq(orgs.isDemo, false)));
     if (realMemberships.length) throw new Error("A shared sample account belongs to a real workspace. Remove that membership first.");
-    for (const [i, name] of names.entries()) await seedPortfolio(tx, reference, today, firmId, name, i);
-    await seedPortfolio(tx, reference, today, investorId, "Me", 0);
+    const firmInstruments = await seedPrivateMarkets(tx, today, firmId, true);
+    const investorInstruments = await seedPrivateMarkets(tx, today, investorId, false);
+    const firmReference = { ...reference, idOf: new Map([...reference.idOf, ...firmInstruments]) };
+    const investorReference = { ...reference, idOf: new Map([...reference.idOf, ...investorInstruments]) };
+    for (const [i, name] of names.entries()) await seedPortfolio(tx, firmReference, today, firmId, name, i);
+    await seedPortfolio(tx, investorReference, today, investorId, "Me", 0);
     for (const sample of sampleEvents) {
       const id = demoId(`event:${sample.key}`);
       const publishedAt = sample.daysAgo ? new Date(`${addDaysIso(today, -sample.daysAgo)}T10:00:00+05:30`)

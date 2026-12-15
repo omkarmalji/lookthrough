@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import * as echarts from "echarts/core";
-import { SankeyChart, TreemapChart } from "echarts/charts";
-import { TooltipComponent } from "echarts/components";
+import { LineChart, SankeyChart, TreemapChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 
-echarts.use([TreemapChart, SankeyChart, TooltipComponent, SVGRenderer]);
+echarts.use([TreemapChart, SankeyChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 export type ChartTheme = {
   palette: string[];

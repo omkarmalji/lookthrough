@@ -1,6 +1,6 @@
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { dealerQuotes, instruments, memberships, privateCompanyProfiles } from "@/lib/db/schema";
+import { getDb, withUser } from "@/lib/db/client";
+import { dealerQuotes, holdings, instruments, memberships, privateCompanyProfiles } from "@/lib/db/schema";
 import { isDealerQuoteSpike, type DealerQuoteSource } from "@/lib/private-markets/quotes";
 
 const trackedCompany = and(
@@ -50,6 +50,21 @@ export async function storeDealerQuote(instrumentId: string, source: DealerQuote
 }
 
 type ProfileValues = Omit<typeof privateCompanyProfiles.$inferInsert, "instrumentId" | "updatedAt">;
+
+export function saveHeldCompanyProfile(userId: string, orgId: string, instrumentId: string, profile: ProfileValues) {
+  return withUser(userId, async (tx) => {
+    const [held] = await tx.select({ id: instruments.id }).from(instruments)
+      .innerJoin(holdings, and(eq(holdings.instrumentId, instruments.id), eq(holdings.orgId, orgId)))
+      .where(and(eq(instruments.id, instrumentId), eq(instruments.ownerOrgId, orgId), eq(instruments.type, "unlisted_equity")))
+      .limit(1);
+    if (!held) return false;
+    const values = { ...profile, updatedAt: new Date() };
+    await tx.insert(privateCompanyProfiles).values({ instrumentId, ...values })
+      .onConflictDoUpdate({ target: privateCompanyProfiles.instrumentId, set: values });
+    return true;
+  });
+}
+
 interface BootstrapEntry {
   match: { org_email: string; instrument_name: string };
   profile: ProfileValues;

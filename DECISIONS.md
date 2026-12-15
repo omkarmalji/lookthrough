@@ -59,3 +59,5 @@ One line per decision: what was chosen, and why.
 - Card and note models receive public source facts. Portfolio text and private event narratives are composed locally.
 - Peer sensitivities use approved tags from at least half of the configured NSE peers. Tied or split directions are mixed, strength is rounded to the stored integer scale, and refreshes preserve reviewed tags.
 - Private jobs use the existing IST watcher and GitHub Actions workflow. The quote job refreshes peer factors even when dealer fetching is disabled.
+- Private markets totals use the Portfolio statement values. The separate indicative value multiplies the estimated mark by the recorded share quantity and is unavailable if any quantity is missing. Mark change compares with the estimate as of the previous trusted quote date.
+- Sample unlisted instruments belong to their sample workspace. The refresh job rolls their indicative quote dates and firm news forward. Onboarding copies sample positions and their portfolio quote history into instruments owned by the new workspace.

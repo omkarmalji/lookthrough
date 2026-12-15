@@ -32,7 +32,7 @@ function latestClose(series: readonly PricePoint[], date: string): PricePoint | 
   return latest;
 }
 
-function peerDrift(peers: PeerCloses, from: string, today: string): number | null {
+export function peerBasketReturn(peers: PeerCloses, from: string, today: string): number | null {
   const moves: number[] = [];
   for (const series of Object.values(peers)) {
     const base = latestClose(series, from);
@@ -40,8 +40,7 @@ function peerDrift(peers: PeerCloses, from: string, today: string): number | nul
     if (base && end && end.date > from) moves.push((end.close / base.close - 1) * 100);
   }
   if (!moves.length) return null;
-  const average = moves.reduce((sum, move) => sum + move, 0) / moves.length;
-  return Math.max(-20, Math.min(20, average));
+  return moves.reduce((sum, move) => sum + move, 0) / moves.length;
 }
 
 const time = (quote: PrivateMarkQuote) => quote.observedAt ? new Date(quote.observedAt).valueOf() : 0;
@@ -64,7 +63,8 @@ export function estimatePrivateMark(
   const recent = trusted.filter((quote) => daysBetweenIso(quote.observedOn, today) <= 7);
   const used = recent.length ? recent : [newest];
   const prices = used.map((quote) => quote.price);
-  const peerDriftPct = peers && staleDays > 2 && staleDays <= 30 ? peerDrift(peers, newest.observedOn, today) : null;
+  const basketMove = peers && staleDays > 2 && staleDays <= 30 ? peerBasketReturn(peers, newest.observedOn, today) : null;
+  const peerDriftPct = basketMove === null ? null : Math.max(-20, Math.min(20, basketMove));
 
   return {
     mark: (median(prices) ?? newest.price) * (1 + (peerDriftPct ?? 0) / 100),

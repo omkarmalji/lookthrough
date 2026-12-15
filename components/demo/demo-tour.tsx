@@ -13,6 +13,11 @@ const STEP_KEY = "lookthrough-demo-tour-step";
 
 type Step = { path: string; target?: string; title: string; body: string };
 
+const finalStep: Step = {
+  path: "/app", title: "That is the tour",
+  body: "Explore freely. This sample is shared, so saving is switched off, but every page works. Restart the tour any time from the Tour button at the top.",
+};
+
 const firmSteps: Step[] = [
   {
     path: "/app", title: "Welcome to Lookthrough",
@@ -43,6 +48,10 @@ const firmSteps: Step[] = [
     body: "See the companies, sectors and factors behind every holding, for the firm or for one client. Oil sensitive, rate sensitive, USD revenue and more.",
   },
   {
+    path: "/app/private-markets", target: "private-markets", title: "Private markets, tracked",
+    body: "See indicative dealer quotes, credit ratings, IPO filings and news for the unlisted holdings in this workspace.",
+  },
+  {
     path: "/app/clients", target: "page-heading", title: "Clients at a glance",
     body: "Every client with their exposure to recent events. Open one to see their holdings, their look-through and the events that reach them.",
   },
@@ -50,10 +59,7 @@ const firmSteps: Step[] = [
     path: "/app/briefing", target: "page-heading", title: "A daily briefing",
     body: "A one page summary of the day for the investment team, ready to share as a PDF.",
   },
-  {
-    path: "/app", title: "That is the tour",
-    body: "Explore freely. This sample is shared, so saving is switched off, but every page works. Restart the tour any time from the Tour button at the top.",
-  },
+  finalStep,
 ];
 
 const investorSteps: Step[] = [
@@ -71,7 +77,7 @@ const investorSteps: Step[] = [
     body: "Stocks, funds, PMS, AIFs and unlisted shares in one place, with valuation and asset allocation.",
   },
   firmSteps[6],
-  { ...firmSteps[9], body: "Explore freely. This sample is shared, so saving is switched off. Restart the tour any time from the Tour button at the top." },
+  { ...finalStep, body: "Explore freely. This sample is shared, so saving is switched off. Restart the tour any time from the Tour button at the top." },
 ];
 
 const PAD = 8;

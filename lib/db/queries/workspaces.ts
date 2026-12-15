@@ -1,6 +1,6 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb, type Tx } from "@/lib/db/client";
-import { clients, holdings, memberships, orgs, portfolios, profiles } from "@/lib/db/schema";
+import { clients, holdings, instruments, memberships, orgs, portfolios, profiles, unlistedQuotes } from "@/lib/db/schema";
 
 type OrgInput = Pick<typeof orgs.$inferInsert, "name" | "type" | "sebiRegNo">;
 
@@ -10,6 +10,7 @@ async function copyDemo(tx: Tx, organization: typeof orgs.$inferSelect) {
   });
   if (!demo) return false;
   const demoClients = await tx.query.clients.findMany({ where: eq(clients.orgId, demo.id) });
+  const copiedInstruments = new Map<string, string>();
   for (const { id, name, residency, countryCode } of demoClients) {
     const [client] = await tx.insert(clients).values({ orgId: organization.id, name, residency, countryCode }).returning();
     const sourcePortfolios = await tx.query.portfolios.findMany({ where: eq(portfolios.clientId, id) });
@@ -17,12 +18,33 @@ async function copyDemo(tx: Tx, organization: typeof orgs.$inferSelect) {
       const [portfolio] = await tx.insert(portfolios).values({
         orgId: organization.id, clientId: client.id, name, asOf, source,
       }).returning();
-      await tx.execute(sql`
-        insert into ${holdings} (org_id, portfolio_id, instrument_id, quantity, avg_cost, value_inr, as_of, acquired_on)
-        select ${organization.id}, ${portfolio.id}, h.instrument_id, h.quantity, h.avg_cost, h.value_inr, h.as_of, h.acquired_on
-        from holdings h join instruments i on i.id = h.instrument_id
-        where h.portfolio_id = ${sourceId} and i.owner_org_id is null
-      `);
+      const rows = await tx.select({
+        holding: holdings, ownerOrgId: instruments.ownerOrgId, instrumentName: instruments.name, sector: instruments.sector,
+      }).from(holdings).innerJoin(instruments, eq(instruments.id, holdings.instrumentId))
+        .where(and(eq(holdings.portfolioId, sourceId), eq(holdings.orgId, demo.id), or(
+          isNull(instruments.ownerOrgId), and(eq(instruments.ownerOrgId, demo.id), eq(instruments.type, "unlisted_equity")),
+        )));
+      const positions: (typeof holdings.$inferInsert)[] = [];
+      for (const { holding, ownerOrgId, instrumentName, sector } of rows) {
+        const sourceInstrumentId = holding.instrumentId;
+        let instrumentId = copiedInstruments.get(sourceInstrumentId);
+        if (ownerOrgId && !instrumentId) {
+          const [instrument] = await tx.insert(instruments).values({
+            name: instrumentName, sector, type: "unlisted_equity", ownerOrgId: organization.id,
+          }).returning({ id: instruments.id });
+          instrumentId = instrument.id;
+          copiedInstruments.set(sourceInstrumentId, instrumentId);
+          const indications = await tx.select().from(unlistedQuotes).where(eq(unlistedQuotes.instrumentId, sourceInstrumentId));
+          if (indications.length) await tx.insert(unlistedQuotes).values(indications.map(({ sourceName, sourceUrl, price, observedOn }) => ({
+            instrumentId: instrument.id, sourceName, sourceUrl, price, observedOn,
+          })));
+        }
+        positions.push({
+          orgId: organization.id, portfolioId: portfolio.id, instrumentId: instrumentId ?? sourceInstrumentId,
+          quantity: holding.quantity, avgCost: holding.avgCost, valueInr: holding.valueInr, asOf: holding.asOf, acquiredOn: holding.acquiredOn,
+        });
+      }
+      if (positions.length) await tx.insert(holdings).values(positions);
     }
   }
   return demoClients.length > 0;
