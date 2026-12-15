@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { EmptyState, PageHeading } from "@/components/page-heading";
+import { PrototypePrices } from "@/components/prototype-prices";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { creditRating, DealerRange, IpoStatus, MarkFreshness, pricePerShare } from "@/components/private-markets/market-labels";
@@ -36,6 +37,7 @@ export default async function PrivateMarketsPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {instrument.quoteSymbol && <PrototypePrices symbol={instrument.quoteSymbol} />}
               <IpoStatus status={profile?.ipoStatus} />
               <Badge variant="outline" aria-label={rating ? `Credit rating ${rating}` : undefined}>{rating ?? "No credit rating recorded"}</Badge>
             </div>

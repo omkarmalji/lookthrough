@@ -19,6 +19,7 @@
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
     "private:password": "tsx scripts/set-private-password.ts",
     "private:bootstrap": "tsx scripts/private-markets-bootstrap.ts",
+    "prices:symbols": "tsx scripts/assign-quote-symbols.ts",
     "tag:universe": "tsx scripts/tag-universe.ts",
     "jobs:watch": "tsx scripts/jobs-watch.ts",
     "jobs:run": "tsx scripts/run-job.ts",

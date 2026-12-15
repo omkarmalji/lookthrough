@@ -138,6 +138,8 @@ export const instruments = pgTable(
     nseSymbol: text("nse_symbol"),
     bseCode: text("bse_code"),
     amfiCode: text("amfi_code"),
+    quoteSymbol: text("quote_symbol"),
+    quoteCurrency: text("quote_currency"),
     sector: text("sector"),
     industry: text("industry"),
     // Set for private instruments an org created (its own PMS, AIF or unlisted entry).
@@ -148,7 +150,16 @@ export const instruments = pgTable(
     benchmark: text("benchmark"),
     createdAt: createdAt(),
   },
-  (t) => [index("instruments_symbol_idx").on(t.nseSymbol), index("instruments_owner_idx").on(t.ownerOrgId)],
+  (t) => [
+    index("instruments_symbol_idx").on(t.nseSymbol),
+    index("instruments_owner_idx").on(t.ownerOrgId),
+    check("instruments_private_quote_check", sql`
+      (${t.quoteSymbol} is null and ${t.quoteCurrency} is null) or
+      (${t.ownerOrgId} is not null and ${t.quoteSymbol} is not null and
+        ${t.quoteSymbol} ~ '^[A-Za-z0-9.=^-]{1,20}$' and
+        ${t.quoteCurrency} is not null and ${t.quoteCurrency} in ('INR', 'USD', 'EUR'))
+    `),
+  ],
 );
 
 export const instrumentConstituents = pgTable(

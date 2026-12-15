@@ -53,7 +53,6 @@ const visibleEvents = (orgId: string, now: Date) => and(
 );
 
 const statementTotal = (rows: { valueInr: number | null }[]) =>
-  // Portfolio uses the stored statement value for every unlisted position.
   rows.reduce((sum, { valueInr }) => sum + (valueInr ?? 0), 0);
 
 export function getPrivateMarkets({ user, org }: Scope) {

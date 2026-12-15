@@ -61,3 +61,5 @@ One line per decision: what was chosen, and why.
 - Private jobs use the existing IST watcher and GitHub Actions workflow. The quote job refreshes peer factors even when dealer fetching is disabled.
 - Private markets totals use the Portfolio statement values. The separate indicative value multiplies the estimated mark by the recorded share quantity and is unavailable if any quantity is missing. Mark change compares with the estimate as of the previous trusted quote date.
 - Sample unlisted instruments belong to their sample workspace. The refresh job rolls their indicative quote dates and firm news forward. Onboarding copies sample positions and their portfolio quote history into instruments owned by the new workspace.
+- Workspace owners can map private instruments to Yahoo symbols for prototype closes. Foreign closes use FRED rates from the close date or the previous seven days, with EUR converted through USD.
+- Portfolio valuation uses the latest eligible INR close when quantity is present and keeps the statement value otherwise. Changing a symbol or currency clears closes from the previous setting.

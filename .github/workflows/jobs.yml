@@ -8,6 +8,7 @@ on:
     - cron: "20 */4 * * *" # every 4 hours: news on held companies
     - cron: "40 15 * * *" # 21:10 IST: fund NAVs, macro series, factor tag suggestions
     - cron: "30 2 * * *" # 08:00 IST: US rates, world indices and oil after the US close
+    - cron: "40 2 * * *" # 08:10 IST: prototype exchange closes
     - cron: "0 5,13 * * 1-6" # 10:30 and 18:30 IST: private quotes and peer factors
     - cron: "30 8 * * 1-6" # 14:00 IST: private quotes and peer factors
     - cron: "30 3-15 * * *" # 09:00 through 21:00 IST, on the hour: private news and matching
@@ -41,6 +42,7 @@ jobs:
             "20 */4 * * *") list="ingest-company-news" ;;
             "40 15 * * *") list="prices-amfi ingest-macro suggest-tags" ;;
             "30 2 * * *") list="ingest-macro" ;;
+            "40 2 * * *") list="prices-yahoo" ;;
             "0 5,13 * * 1-6"|"30 8 * * 1-6") list="private-quotes" ;;
             "30 3-15 * * *"|"0 4-15 * * *") list="private-news" ;;
             "") list="${INPUT_JOB:-news-cycle}" ;;

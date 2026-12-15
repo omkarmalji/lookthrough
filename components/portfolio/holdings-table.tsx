@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
+import { PrototypePrices } from "@/components/prototype-prices";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate } from "@/lib/format/dates";
@@ -11,6 +13,7 @@ import { cn } from "@/lib/utils";
 export type HoldingRow = {
   id: string; name: string; type: string; typeLabel: string; account: string;
   asOf: string; valueInr: number; pct: number; notes: string[]; extra?: React.ReactNode;
+  quoteSymbol?: string; quoteSettingsHref?: string;
 };
 
 type Sort = "value" | "name" | "asOf";
@@ -98,6 +101,11 @@ export function HoldingsTable({ rows, nri }: { rows: HoldingRow[]; nri: boolean 
               </tr></thead>
               <tbody className="divide-y">{visible.map((row) => <tr key={row.id} className="align-top">
                 <td className="py-2 break-words"><span className="font-medium">{row.name}</span>
+                  {(row.quoteSymbol || row.quoteSettingsHref) && <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {row.quoteSymbol && <PrototypePrices symbol={row.quoteSymbol} />}
+                    {row.quoteSettingsHref && <Link href={row.quoteSettingsHref} className="text-xs text-brand hover:underline"
+                      aria-label={`Quote settings for ${row.name}`}>Quote settings</Link>}
+                  </div>}
                   {row.notes.map((note, i) => <span key={i} className="mt-0.5 block text-xs text-muted-foreground">{note}</span>)}</td>
                 <td className="truncate py-2 pl-3 text-xs text-muted-foreground" title={row.account}>{row.account}</td>
                 <td className="whitespace-nowrap py-2 pl-3 text-xs text-muted-foreground">{formatDate(row.asOf)}</td>

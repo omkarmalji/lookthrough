@@ -42,8 +42,10 @@ export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: 
   const today = istDateString();
   const [tags, latest, quotes] = await Promise.all([
     ids.length ? db.select().from(instrumentFactorExposures).where(inArray(instrumentFactorExposures.instrumentId, ids)) : [],
-    positionIds.length ? db.selectDistinctOn([prices.instrumentId]).from(prices).where(and(
+    positionIds.length ? db.selectDistinctOn([prices.instrumentId], { instrumentId: prices.instrumentId, date: prices.date, close: prices.close })
+      .from(prices).innerJoin(instruments, eq(instruments.id, prices.instrumentId)).where(and(
       inArray(prices.instrumentId, positionIds), inArray(prices.source, allowed), sql`${prices.date} <= ${today}`,
+      demoPricing ? undefined : or(isNull(instruments.quoteSymbol), eq(prices.source, "yahoo")),
     )).orderBy(prices.instrumentId, sql`${prices.date} desc`, prices.source) : [],
     positionIds.length ? db.select().from(unlistedQuotes).where(and(
       inArray(unlistedQuotes.instrumentId, positionIds), sql`${unlistedQuotes.observedOn} between ${today}::date - 30 and ${today}::date`,
@@ -59,7 +61,9 @@ export async function loadPortfolioData(db: DbOrTx, orgId: string, demoPricing: 
   })));
   const valued = positions.map((position) => {
     const { holding, instrument, portfolio } = position;
-    const usePricedClose = instrument.type !== "unlisted_equity" && (!demoPricing || portfolio.name === samplePortfolioName);
+    const hasPrivateQuote = instrument.ownerOrgId !== null && instrument.quoteSymbol !== null;
+    const usePricedClose = (instrument.type !== "unlisted_equity" || hasPrivateQuote)
+      && (!demoPricing || portfolio.name === samplePortfolioName);
     const price = usePricedClose ? byId.get(instrument.id) : undefined;
     const useClose = price && holding.quantity !== null && price.date >= holding.asOf;
     return {

@@ -7,6 +7,7 @@ import { formatDate, istDateString } from "@/lib/format/dates";
 import { formatInr, formatInrShort, formatPct } from "@/lib/format/money";
 import { stripDashes } from "@/lib/compliance/guard";
 import { requireWorkspace } from "@/lib/auth/session";
+import { isSampleWorkspace } from "@/lib/auth/demo";
 import { getNriData } from "@/lib/db/queries/nri";
 import { NriPosition } from "./nri-position";
 import { HoldingsTable, type HoldingRow } from "./holdings-table";
@@ -22,8 +23,9 @@ export async function Holdings({ data }: { data: ClientPortfolio }) {
   })).sort((a, b) => b.total - a.total);
   const percentage = (value: number) => exposure.totalInr > 0 ? 100 * value / exposure.totalInr : 0;
   const nri = client?.residency === "nri" || client?.residency === "oci";
-  const workspace = nri ? await requireWorkspace() : null;
-  const nriData = workspace ? await getNriData(workspace.user.id, workspace.org.id) : null;
+  const workspace = await requireWorkspace();
+  const canEditQuotes = workspace.role === "owner" && !isSampleWorkspace(workspace.org);
+  const nriData = nri ? await getNriData(workspace.user.id, workspace.org.id) : null;
   const today = istDateString();
   const latest = rows.reduce((mostRecent, row) => row.asOf > mostRecent ? row.asOf : mostRecent, "");
   return <>
@@ -50,9 +52,12 @@ export async function Holdings({ data }: { data: ClientPortfolio }) {
     <HoldingsTable nri={nri} rows={rows.map(({ holding, portfolio, instrument, valueInr, asOf }): HoldingRow => {
       const indications = quotes.filter((quote) => quote.instrumentId === instrument.id);
       const isUnlisted = instrument.type === "unlisted_equity";
+      const ownedHere = instrument.ownerOrgId === workspace.org.id;
       return {
         id: holding.id, name: stripDashes(instrument.name), type: instrument.type, typeLabel: assetLabels[instrument.type],
         account: stripDashes(portfolio.name), asOf, valueInr, pct: percentage(valueInr),
+        quoteSymbol: ownedHere ? instrument.quoteSymbol ?? undefined : undefined,
+        quoteSettingsHref: ownedHere && canEditQuotes ? `/app/private-markets/${instrument.id}#quote-settings` : undefined,
         notes: !isUnlisted ? [] : indications.length > 1 ? [
           `Per share: ${formatInr(indications[0].price)} to ${formatInr(indications.at(-1)?.price)}`,
           indications.map((q) => `${stripDashes(q.sourceName)} (${formatDate(q.observedOn)})`).join(" · "),

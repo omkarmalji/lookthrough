@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { signInDemo, signOut } from "@/app/(auth)/login/actions";
 import { cn } from "@/lib/utils";
 import { DemoTour, startDemoTour } from "@/components/demo/demo-tour";
+import { PrototypePrices } from "@/components/prototype-prices";
 
 const contactUrl = process.env.NEXT_PUBLIC_DEMO_CONTACT_URL;
 
@@ -67,7 +68,7 @@ export function AppShell({ children, name, firm, demo, publicDemo, admin, protot
           <Link href="/app" className="flex items-center gap-2 font-semibold lg:hidden"><Layers3 className="size-4 text-brand" aria-hidden /> Lookthrough</Link>
           <p className="hidden text-xs font-medium tracking-wide text-muted-foreground lg:block">Portfolio intelligence</p>
           <div className="flex items-center gap-2">
-            {prototypePrices && <span className="hidden rounded-md border px-2 py-1 text-xs text-caution sm:inline-flex">Prototype prices</span>}
+            {prototypePrices && <PrototypePrices className="hidden sm:inline-flex" />}
             {demo && <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground"><LineChart className="size-3" aria-hidden /> Sample workspace</span>}
             {demo && <Button variant="outline" size="sm" onClick={startDemoTour}><Compass aria-hidden /> Tour</Button>}
           </div>

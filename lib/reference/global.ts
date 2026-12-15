@@ -29,6 +29,7 @@ export const GLOBAL_SERIES: {
   { code: "DCOILBRENTEU", name: "Brent crude", short: "Brent", unit: "USD per barrel", group: "commodities", factorSlug: "crude_oil", moveRule: { window_days: 5, pct: 5 } },
   { code: "DCOILWTICO", name: "WTI crude", short: "WTI", unit: "USD per barrel", group: "commodities", factorSlug: null, moveRule: { window_days: 5, pct: 5 } },
   { code: "DEXINUS", name: "USD / INR", short: "USD / INR", unit: "INR per USD", group: "commodities", factorSlug: "usd_inr", moveRule: { window_days: 5, pct: 1 } },
+  { code: "DEXUSEU", name: "EUR / USD", short: "EUR / USD", unit: "USD per EUR", group: "commodities", factorSlug: null, moveRule: { window_days: 5, pct: 1 } },
   { code: "DTWEXBGS", name: "Broad dollar index", short: "Dollar index", unit: "Index", group: "commodities", factorSlug: "usd_inr", moveRule: { window_days: 5, pct: 2 } },
 ];
 

@@ -50,6 +50,13 @@
       "when": 1797357418654,
       "tag": "0006_private_markets",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797360349251,
+      "tag": "0007_private_instrument_quotes",
+      "breakpoints": true
     }
   ]
 }
