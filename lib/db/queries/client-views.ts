@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { withUser } from "@/lib/db/client";
 import { events, impactCards, impacts } from "@/lib/db/schema";
 import { loadPortfolioData } from "./portfolio";
+import { eventInWorkspace } from "./events";
 import { computeExposure } from "@/lib/engine/exposure";
 import { addDaysIso, istDateString, startOfIstDay } from "@/lib/format/dates";
 import { ImpactCardBody } from "@/lib/llm/schemas";
@@ -21,6 +22,7 @@ export async function getClientsDirectory({ user, org }: Scope) {
     const [data, recent] = await Promise.all([
       loadPortfolioData(tx, org.id, org.isDemo),
       tx.select().from(events).where(and(
+        eventInWorkspace(org.id),
         gte(events.publishedAt, startOfIstDay(addDaysIso(istDateString(), -13))),
         ne(events.status, "ignored"),
       )).orderBy(desc(events.publishedAt)).limit(80),
@@ -48,7 +50,7 @@ export async function getClientCards({ user, org }: Scope, clientId: string) {
   return withUser(user.id, async (tx) => {
     const rows = await tx.select({ card: impactCards, event: events }).from(impactCards)
       .innerJoin(events, eq(events.id, impactCards.eventId)).where(and(
-        eq(impactCards.orgId, org.id), eq(impactCards.clientId, clientId), ne(events.status, "ignored"),
+        eq(impactCards.orgId, org.id), eq(impactCards.clientId, clientId), eventInWorkspace(org.id), ne(events.status, "ignored"),
       )).orderBy(desc(events.publishedAt)).limit(30);
     return rows.flatMap(({ card, event }) => {
       const parsed = ImpactCardBody.safeParse(card.body);

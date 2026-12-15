@@ -36,7 +36,7 @@ describe("llmProvider", () => {
 
 describe("OpenAI-compatible path", () => {
   const args = { model: "openai/gpt-oss-120b", system: "s", user: "u", schema: CardNarrative };
-  const narrative = { headline: "Brent rose", what_happened: "Brent rose 8%.", why_it_touches_you: "You hold oil names." };
+  const narrative = { headline: "Brent rose", what_happened: "Brent rose 8%." };
 
   beforeEach(() => vi.stubEnv("LLM_API_KEY", "test-key"));
 
@@ -52,7 +52,7 @@ describe("OpenAI-compatible path", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
     const body = JSON.parse(init.body as string);
-    expect(body.response_format.json_schema.schema.required).toEqual(["headline", "what_happened", "why_it_touches_you"]);
+    expect(body.response_format.json_schema.schema.required).toEqual(["headline", "what_happened"]);
     expect(body.response_format.json_schema.schema.$schema).toBeUndefined();
     expect(body.reasoning_effort).toBe("low");
   });

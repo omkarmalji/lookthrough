@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const MatchedViaSchema = z.enum(["direct", "lookthrough", "factor"]);
 
-/** The full impact card. Numbers come from the engine; the LLM writes only the three narrative fields. */
+/** The full impact card, with portfolio figures and exposure text computed locally. */
 export const ImpactCardBody = z.object({
   headline: z.string().max(90),
   what_happened: z.string(),
@@ -48,7 +48,6 @@ export type ImpactCardBody = z.infer<typeof ImpactCardBody>;
 export const CardNarrative = z.object({
   headline: z.string().describe("Neutral headline, at most 90 characters"),
   what_happened: z.string().describe("2 to 3 sentences of facts from the source only"),
-  why_it_touches_you: z.string().describe("1 to 2 neutral sentences using the computed numbers"),
 });
 export type CardNarrative = z.infer<typeof CardNarrative>;
 
@@ -85,12 +84,6 @@ export const ConstituentExtraction = z.object({
   ),
 });
 export type ConstituentExtraction = z.infer<typeof ConstituentExtraction>;
-
-/** Draft client note body. */
-export const ClientNoteDraft = z.object({
-  body_md: z.string().describe("Markdown note: greeting, what happened, how it touches their portfolio, neutral close"),
-});
-export type ClientNoteDraft = z.infer<typeof ClientNoteDraft>;
 
 /** Suggested factor tags for one company. */
 export const TagSuggestion = z.object({

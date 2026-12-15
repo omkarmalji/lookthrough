@@ -1,10 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { clients, events, impactCards } from "@/lib/db/schema";
+import { events, impactCards } from "@/lib/db/schema";
 import { stripDashes } from "@/lib/compliance/guard";
 import { generateStructured, LlmRateLimitError, llmAvailable, models } from "./client";
 import { guardedGenerate } from "./narrate";
-import { CARD_PROMPT_VERSION, cardSystemPrompt, cardUserPrompt, type CardPromptInput } from "./prompts/card";
+import { CARD_PROMPT_VERSION, cardSystemPrompt, cardUserPrompt } from "./prompts/card";
 import { CardNarrative, ImpactCardBody } from "./schemas";
 
 /**
@@ -17,11 +17,11 @@ export async function upgradeCardNarratives(orgId: string | null, limit: number,
   const counts = { attempted: 0, upgraded: 0, rateLimited: false };
   if (!llmAvailable() || limit <= 0) return counts;
   const db = getDb();
-  const rows = await db.select({ card: impactCards, event: events, clientName: clients.name })
+  const rows = await db.select({ card: impactCards, event: events })
     .from(impactCards)
     .innerJoin(events, eq(events.id, impactCards.eventId))
-    .leftJoin(clients, eq(clients.id, impactCards.clientId))
-    .where(and(orgId ? eq(impactCards.orgId, orgId) : undefined, eq(impactCards.model, "template")))
+    .where(and(orgId ? eq(impactCards.orgId, orgId) : undefined, eq(impactCards.model, "template"),
+      isNull(events.createdByOrgId), ne(events.type, "manual")))
     .orderBy(
       ...(preferEventId ? [sql`${impactCards.eventId} <> ${preferEventId}`] : []),
       sql`${impactCards.clientId} is not null`, desc(events.publishedAt), desc(sql`(${impactCards.body}->>'total_exposure_pct')::float`))
@@ -32,24 +32,7 @@ export async function upgradeCardNarratives(orgId: string | null, limit: number,
     const parsed = ImpactCardBody.safeParse(row.card.body);
     if (!parsed.success) continue;
     const body = parsed.data;
-    const scope: CardPromptInput["scope"] = row.card.clientId
-      ? { kind: "client", clientName: row.clientName ?? "the client" }
-      : {
-        kind: "org", affectedClients: body.affected_clients ?? 0, totalClients: body.total_clients ?? 0,
-        touchedClients: body.touched_clients, topClients: body.top_clients,
-      };
-    const prompt: CardPromptInput = {
-      event: {
-        title: row.event.title, summary: row.event.summary, sourceName: row.event.sourceName,
-        type: row.event.type, publishedAt: row.event.publishedAt.toISOString(),
-      },
-      scope,
-      totalExposureInr: body.total_exposure_inr,
-      totalExposurePct: body.total_exposure_pct,
-      touched: body.touched_holdings,
-      factors: body.factors,
-    };
-    const user = cardUserPrompt(prompt);
+    const user = cardUserPrompt({ ...row.event, publishedAt: row.event.publishedAt.toISOString() });
     counts.attempted++;
     const narrative = await guardedGenerate({
       purpose: "impact_card", orgId: row.card.orgId, model, promptVersion: CARD_PROMPT_VERSION,
@@ -62,7 +45,7 @@ export async function upgradeCardNarratives(orgId: string | null, limit: number,
           throw error;
         }
       },
-      template: () => ({ headline: body.headline, what_happened: body.what_happened, why_it_touches_you: body.why_it_touches_you }),
+      template: () => ({ headline: body.headline, what_happened: body.what_happened }),
     });
     if (narrative.fallbackUsed) {
       if (counts.rateLimited) break;

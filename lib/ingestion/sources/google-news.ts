@@ -3,25 +3,23 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { holdings, instruments } from "@/lib/db/schema";
-import { fetchSource, normalizeItem, type RawItem, type Source } from "../normalize";
+import { shortCompanyName } from "@/lib/engine/company-name";
+import { fetchSource, normalizeItem, textFromHtml, type RawItem, type Source } from "../normalize";
+
+export { shortCompanyName } from "@/lib/engine/company-name";
 
 const parser = new XMLParser({ parseTagValue: false, processEntities: false, isArray: (name) => name === "item" });
 const item = z.object({ title: z.string(), link: z.string().optional(), pubDate: z.string(), source: z.unknown().optional() });
 const LIMIT = 25;
 const PAUSE_MS = 1500;
 
-/** "HDFC Bank Limited" -> "HDFC Bank": the name people write in headlines. */
-export function shortCompanyName(name: string) {
-  return name.replace(/\s*\((india|i)\)\s*/gi, " ").replace(/[.,]/g, " ")
-    .replace(/\s+(limited|ltd|corporation|corpn|company|co|enterprises?|industries)\s*$/i, "")
-    .replace(/\s+(limited|ltd)\s*$/i, "").replace(/\s+/g, " ").trim();
-}
-
 /** Google News titles end in " - Publisher". Keep the item only when the headline names the company. */
-export function parseCompanyFeed(xml: string, company: { name: string; symbol: string }, since: Date): RawItem[] {
+export function parseCompanyFeed(xml: string, company: { name: string; symbol?: string }, since: Date): RawItem[] {
   const parsed = z.object({ rss: z.object({ channel: z.object({ item: z.array(z.unknown()).optional() }) }) }).safeParse(parser.parse(xml));
   if (!parsed.success) return [];
-  const needle = company.name.toLowerCase();
+  const words = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const needle = words(company.name);
+  if (!needle) return [];
   return (parsed.data.rss.channel.item ?? []).slice(0, 20).flatMap((candidate): RawItem[] => {
     const row = item.safeParse(candidate);
     if (!row.success) return [];
@@ -29,9 +27,16 @@ export function parseCompanyFeed(xml: string, company: { name: string; symbol: s
     if (!Number.isFinite(publishedAt.valueOf()) || publishedAt < since) return [];
     const publisher = typeof row.data.source === "string" ? row.data.source : / - ([^-]+)$/.exec(row.data.title)?.[1] ?? "Google News";
     const title = row.data.title.replace(/ - [^-]+$/, "").trim();
-    if (!title.toLowerCase().includes(needle)) return [];
+    if (!` ${words(textFromHtml(title))} `.includes(` ${needle} `)) return [];
     return [{ title, url: row.data.link, sourceName: publisher.trim().slice(0, 120), publishedAt, type: "news", symbol: company.symbol }];
   });
+}
+
+export async function fetchCompanyFeed(query: string, company: { name: string; symbol?: string }, since: Date) {
+  const url = new URL("https://news.google.com/rss/search");
+  url.search = new URLSearchParams({ q: query, hl: "en-IN", gl: "IN", ceid: "IN:en" }).toString();
+  const rss = await fetchSource(url, "Google News", { "User-Agent": "Mozilla/5.0 (compatible; LookthroughBot/1.0; RSS reader)" });
+  return parseCompanyFeed(await rss.text(), company, since);
 }
 
 /** Headlines for the listed companies clients hold the most of, one query each, spaced out. */
@@ -47,11 +52,8 @@ export const googleNews: Source = {
     for (const company of [...held]) {
       const name = shortCompanyName(company.name);
       if (name.length < 4) continue;
-      const url = new URL("https://news.google.com/rss/search");
-      url.search = new URLSearchParams({ q: `"${name}" when:1d`, hl: "en-IN", gl: "IN", ceid: "IN:en" }).toString();
       try {
-        const xml = await (await fetchSource(url, "Google News", { "User-Agent": "Mozilla/5.0 (compatible; LookthroughBot/1.0; RSS reader)" })).text();
-        out.push(...parseCompanyFeed(xml, { name, symbol: company.symbol }, since));
+        out.push(...await fetchCompanyFeed(`"${name}" when:1d`, { name, symbol: company.symbol }, since));
       } catch { /* One company failing must not stop the others. */ }
       await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
     }

@@ -55,3 +55,7 @@ One line per decision: what was chosen, and why.
 - Dealer collection requires both `ENABLE_DEALER_QUOTES=true` and company opt-in. Each run caches robots rules and requests only configured public dealer pages, with two seconds between requests to the same host.
 - The estimated mark uses the seven-day dealer median. From days 8 through 30 it uses the latest trusted quote. Capped peer drift applies from day 3 through day 30 when peer closes are available. After day 30 the last trusted quote is stale. The range always shows observed prices.
 - The bootstrap identifies a workspace by an owner's account email and matches an exact private instrument name. The file applies as one transaction and omitted profile fields keep their existing values.
+- Private news queries use opted-in public company names and block client name tokens before requesting RSS. Events and dedupe hashes are scoped to the owning workspace and instrument. IPO and credit developments are shown as headlines for review.
+- Card and note models receive public source facts. Portfolio text and private event narratives are composed locally.
+- Peer sensitivities use approved tags from at least half of the configured NSE peers. Tied or split directions are mixed, strength is rounded to the stored integer scale, and refreshes preserve reviewed tags.
+- Private jobs use the existing IST watcher and GitHub Actions workflow. The quote job refreshes peer factors even when dealer fetching is disabled.

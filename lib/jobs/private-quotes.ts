@@ -1,7 +1,8 @@
+import { refreshPeerFactors } from "@/lib/db/queries/peer-factors";
 import { storeDealerQuote, trackedDealerSources } from "@/lib/db/queries/private-markets";
 import { dealerQuotesEnabled, dealerQuoteSource, fetchDealerQuote } from "@/lib/private-markets/quotes";
 
-/** Collect public indications for opted-in companies. Registered with the rest of the pipeline in Run 2. */
+/** Collect public indications for opted-in companies. */
 export async function collectDealerQuotes() {
   const counts = { stored: 0, flagged: 0, skipped: 0, failed: 0 };
   if (!dealerQuotesEnabled()) return counts;
@@ -30,4 +31,9 @@ export async function collectDealerQuotes() {
     }
   }
   return counts;
+}
+
+export async function refreshPrivateQuotes() {
+  const quotes = await collectDealerQuotes();
+  return { ...quotes, ...await refreshPeerFactors() };
 }

@@ -29,7 +29,7 @@ export function templateCard(input: CardPromptInput) {
   };
 }
 
-export function templateNote(input: NotePromptInput) {
+export function templateNote(input: NotePromptInput, eventSummary?: string) {
   const greeting = safeFact(input.clientFirstName, "");
   const source = safeFact(input.event.sourceName, "the source");
   const title = safeFact(input.event.title, "Market event update");
@@ -40,7 +40,7 @@ export function templateNote(input: NotePromptInput) {
   return {
     body_md: [
       greeting ? `Hi ${greeting},` : "Hello,",
-      `${title}\n\n${summary || `Reported by ${source}.`}`,
+      `${title}\n\n${eventSummary?.trim() || summary || `Reported by ${source}.`}`,
       `The holdings linked to this event account for ${formatInrShort(input.exposureInr)} (${formatPct(input.exposurePct)} of your portfolio).`,
       lines.join("\n"),
       "Please reach out if you would like to discuss this update.",

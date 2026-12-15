@@ -10,6 +10,8 @@ import { classifyEvents, suggestTags } from "./classify-events";
 import { ingestMacro } from "./ingest-macro";
 import { matchEvents } from "./match-events";
 import { refreshAmfi, refreshYahoo } from "./prices";
+import { ingestPrivateNews } from "./private-news";
+import { refreshPrivateQuotes } from "./private-quotes";
 import { refreshDemoDates } from "./refresh-demo";
 import { syncInstruments } from "./sync-instruments";
 import { syncIndices } from "./sync-indices";
@@ -22,6 +24,8 @@ export const jobs = {
   "ingest-news": { label: "Business and global news", run: () => ingestSources([...publishers, gdelt]), schedule: "*/30 * * * *" },
   "ingest-world": { label: "War, Fed and oil news", run: () => ingestSources([...world, googleTopics]), schedule: "5 */2 * * *" },
   "ingest-company-news": { label: "News on held companies", run: () => ingestSources([googleNews]), schedule: "20 */4 * * *" },
+  "private-quotes": { label: "Private dealer quotes and peer factors", run: refreshPrivateQuotes, schedule: ["30 10,18 * * 1-6", "0 14 * * 1-6"] },
+  "private-news": { label: "Private company news", run: ingestPrivateNews, schedule: ["*/30 9-20 * * *", "0 21 * * *"] },
   "sync-instruments": { label: "NSE and AMFI instrument lists", run: syncInstruments, schedule: "30 6 * * 0" },
   "sync-indices": { label: "NSE index weights and fund estimates", run: syncIndices, schedule: "0 7 * * 0" },
   "prices-amfi": { label: "AMFI fund NAVs", run: refreshAmfi, schedule: "10 21 * * *" },
@@ -29,7 +33,7 @@ export const jobs = {
   "classify-events": { label: "Classify events", run: classifyEvents, schedule: "4,19,34,49 * * * *" },
   "suggest-tags": { label: "Suggest factor tags", run: () => suggestTags(), schedule: "12 7 * * *" },
   "match-events": { label: "Match and refresh cards", run: matchEvents, schedule: "9,24,39,54 * * * *" },
-} satisfies Record<string, { label: string; run: () => Promise<object>; schedule: string }>;
+} satisfies Record<string, { label: string; run: () => Promise<object>; schedule: string | string[] }>;
 
 /** One scheduler call runs the whole news pipeline in order. */
 const NEWS_CYCLE = ["ingest-filings", "ingest-regulators", "ingest-news", "ingest-world", "classify-events", "match-events"] as const;

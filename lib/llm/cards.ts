@@ -11,7 +11,7 @@ import { templateCard } from "./templates";
 
 export async function buildImpactCard(input: {
   orgId: string;
-  event: CardPromptInput["event"] & { sourceUrl: string | null };
+  event: CardPromptInput["event"] & { sourceUrl: string | null; createdByOrgId: string | null };
   scope: CardPromptInput["scope"];
   exposureInr: number;
   exposurePct: number;
@@ -47,15 +47,17 @@ export async function buildImpactCard(input: {
     factors,
   };
   const model = models.write();
-  const user = cardUserPrompt(prompt);
+  const user = cardUserPrompt(input.event);
+  const template = templateCard(prompt);
   const narrative = await guardedGenerate({
     purpose: "impact_card", orgId: input.orgId, model, promptVersion: CARD_PROMPT_VERSION,
     input: user, sourceTitles: [input.event.title], audit: input.audit,
     generate: async (strict) => {
-      if (input.useLlm === false) return null;
-      return generateStructured({ model, system: cardSystemPrompt(strict), user, schema: CardNarrative });
+      if (input.useLlm === false || input.event.createdByOrgId !== null || input.event.type === "manual") return null;
+      const publicNarrative = await generateStructured({ model, system: cardSystemPrompt(strict), user, schema: CardNarrative });
+      return publicNarrative ? { ...template, ...publicNarrative } : null;
     },
-    template: () => templateCard(prompt),
+    template: () => template,
   });
   const body = ImpactCardBody.parse({
     ...narrative.output,

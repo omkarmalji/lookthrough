@@ -8,7 +8,7 @@ import { ImpactCardBody } from "@/lib/llm/schemas";
 
 type Scope = { user: { id: string }; org: { id: string; type: string } };
 const published = (now = new Date()) => and(ne(events.status, "ignored"), lt(events.publishedAt, now));
-const ownedEvent = (orgId: string) => or(isNull(events.createdByOrgId), eq(events.createdByOrgId, orgId));
+export const eventInWorkspace = (orgId: string) => or(isNull(events.createdByOrgId), eq(events.createdByOrgId, orgId));
 const defaultScope = (firm: boolean) => firm ? isNull(impactCards.clientId) : sql`${impactCards.clientId} is not null`;
 
 function parseCard(row: { card: typeof impactCards.$inferSelect; event: typeof events.$inferSelect }) {
@@ -21,11 +21,11 @@ export async function getToday({ user, org }: Scope) {
   const firm = org.type !== "individual";
   const start = startOfIstDay(firm ? now : addDaysIso(istDateString(now), -1));
   return withUser(user.id, async (tx) => {
-    const condition = and(ownedEvent(org.id), published(now), gte(events.publishedAt, start));
+    const condition = and(eventInWorkspace(org.id), published(now), gte(events.publishedAt, start));
     const [rows, recent, people] = await Promise.all([
       tx.select({ card: impactCards, event: events }).from(impactCards).innerJoin(events, eq(impactCards.eventId, events.id))
         .where(and(eq(impactCards.orgId, org.id), defaultScope(firm), condition)),
-      tx.select().from(events).where(and(ownedEvent(org.id), published(now), gte(events.publishedAt, startOfIstDay(addDaysIso(istDateString(now), -7)))))
+      tx.select().from(events).where(and(eventInWorkspace(org.id), published(now), gte(events.publishedAt, startOfIstDay(addDaysIso(istDateString(now), -7)))))
         .orderBy(desc(events.publishedAt)).limit(25),
       tx.select({ id: clients.id }).from(clients).where(eq(clients.orgId, org.id)),
     ]);
@@ -72,7 +72,7 @@ export async function getEvents({ user, org }: Scope, query: z.infer<typeof feed
       .where(and(eq(eventFactors.eventId, events.id), query.factor ? eq(factors.slug, query.factor) : undefined));
     const [rows, tags] = await Promise.all([
       tx.select({ event: events, touches: sql<boolean>`exists (${touched})` }).from(events).where(and(
-        ownedEvent(org.id), published(),
+        eventInWorkspace(org.id), published(),
         query.scope === "all" ? undefined : exists(touched),
         query.type ? eq(events.type, query.type) : undefined,
         query.severity ? eq(events.severity, Number(query.severity)) : undefined,
@@ -89,7 +89,7 @@ export async function getEvents({ user, org }: Scope, query: z.infer<typeof feed
 
 export async function getEvent({ user, org }: Scope, eventId: string, clientId?: string) {
   return withUser(user.id, async (tx) => {
-    const [event] = await tx.select().from(events).where(and(eq(events.id, eventId), ownedEvent(org.id), published()));
+    const [event] = await tx.select().from(events).where(and(eq(events.id, eventId), eventInWorkspace(org.id), published()));
     if (!event) return null;
     const firm = org.type !== "individual";
     const [cardRows, affected, moves] = await Promise.all([

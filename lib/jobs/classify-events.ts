@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { events, eventEntities, eventFactors, factors, instruments } from "@/lib/db/schema";
 import { applyClassifierSeverity, ruleSeverity } from "@/lib/engine/severity";
@@ -20,7 +20,8 @@ const score = (n: number) => Math.max(1, Math.min(3, Math.round(n)));
 export async function classifyEvents() {
   const db = getDb();
   const [pending, factorList, universe] = await Promise.all([
-    db.select().from(events).where(eq(events.status, "new")).orderBy(asc(events.publishedAt)).limit(150),
+    db.select().from(events).where(and(eq(events.status, "new"), isNull(events.createdByOrgId), ne(events.type, "manual")))
+      .orderBy(asc(events.publishedAt)).limit(150),
     db.select().from(factors),
     db.select().from(instruments).where(and(isNull(instruments.ownerOrgId), eq(instruments.type, "equity_listed"))),
   ]);

@@ -342,7 +342,7 @@ export const events = pgTable(
     clusterId: uuid("cluster_id"),
     raw: jsonb("raw"),
     status: eventStatus("status").notNull().default("new"),
-    // Set for manual events a firm created, so they stay private to that firm.
+    // Set for workspace scenarios and private company news to scope visibility.
     createdByOrgId: uuid("created_by_org_id").references(() => orgs.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
