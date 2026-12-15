@@ -50,7 +50,10 @@ export function normalizeItem(value: RawItem) {
 
 export async function fetchSource(url: string | URL, source: string, headers?: HeadersInit) {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(8500), headers, cache: "no-store" });
+    // Some sources (FRED since Dec 2026) stall requests that carry no User-Agent, so always send one.
+    const sent = new Headers(headers);
+    if (!sent.has("User-Agent")) sent.set("User-Agent", "Mozilla/5.0 (compatible; LookthroughBot/1.0)");
+    const response = await fetch(url, { signal: AbortSignal.timeout(8500), headers: sent, cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response;
   } catch (error) {
