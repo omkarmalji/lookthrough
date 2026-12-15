@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, CalendarDays, ChartPie, FileText, FolderUp, Globe, Layers3, LineChart, LogOut, Menu, Moon, Newspaper, Settings, Sun, Users, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Compass, ChartPie, FileText, FolderUp, Globe, Layers3, LineChart, LogOut, Menu, Moon, Newspaper, Settings, Sun, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { signInDemo, signOut } from "@/app/(auth)/login/actions";
 import { cn } from "@/lib/utils";
+import { DemoTour, startDemoTour } from "@/components/demo/demo-tour";
+
+const contactUrl = process.env.NEXT_PUBLIC_DEMO_CONTACT_URL;
 
 export function AppShell({ children, name, firm, demo, publicDemo, admin, prototypePrices }: {
   children: React.ReactNode; name: string; firm: boolean; demo: boolean; publicDemo: boolean; admin: boolean; prototypePrices: boolean;
@@ -64,11 +67,22 @@ export function AppShell({ children, name, firm, demo, publicDemo, admin, protot
           <p className="hidden text-xs font-medium tracking-wide text-muted-foreground lg:block">Portfolio intelligence</p>
           <div className="flex items-center gap-2">
             {prototypePrices && <span className="hidden rounded-md border px-2 py-1 text-xs text-caution sm:inline-flex">Prototype prices</span>}
-            {demo && <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground"><LineChart className="size-3" aria-hidden /> Sample data</span>}
+            {demo && <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground"><LineChart className="size-3" aria-hidden /> Sample workspace</span>}
+            {demo && <Button variant="outline" size="sm" onClick={startDemoTour}><Compass aria-hidden /> Tour</Button>}
           </div>
         </header>
+        {demo && <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-brand-soft px-4 py-2.5 text-sm text-foreground lg:px-8">
+          <p className="min-w-0">
+            You are exploring {firm ? "a sample PMS book with fictional clients" : "a sample investor portfolio"}. Every page works; saving is switched off.
+          </p>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={startDemoTour} className="font-medium text-brand hover:underline">Take the guided tour</button>
+            {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">Talk to us <ArrowUpRight className="size-3.5" aria-hidden /></a>}
+          </div>
+        </div>}
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 pb-24 pt-7 outline-none sm:px-7 lg:px-10 lg:py-10 print:p-0">{children}</main>
       </div>
+      {demo && <DemoTour firm={firm} />}
       <nav aria-label="Mobile workspace" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
         {primary.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={current(href) ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground", current(href) && "text-brand")}>

@@ -74,7 +74,8 @@ export function MarketTiles({ tiles }: { tiles: MarketTile[] }) {
 export function MarketStrip({ tiles }: { tiles: MarketTile[] }) {
   if (!tiles.length) return null;
   const lower = tiles.find((tile) => tile.code === "DFEDTARL");
-  return <Link href="/app/global" className="mb-7 block rounded-lg border bg-card px-4 py-3 hover:bg-accent sm:px-5" aria-label="Global markets. Open the Global page">
+  return <Link href="/app/global" className="mb-7 block rounded-lg border bg-card px-4 py-3 hover:bg-accent sm:px-5">
+    <span className="sr-only">Global markets, open the Global page: </span>
     <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
       {tiles.filter((tile) => tile.code !== "DFEDTARL").map((tile) => <li key={tile.code} className="whitespace-nowrap">
         <span className="text-muted-foreground">{tile.code === "DFEDTARU" && lower ? "Fed target" : tile.short}</span>{" "}
