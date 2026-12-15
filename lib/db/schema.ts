@@ -1,19 +1,24 @@
+import { sql, type SQLWrapper } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
   jsonb,
   numeric,
   pgEnum,
+  pgPolicy,
   pgTable,
   primaryKey,
   real,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { DealerQuoteSource } from "@/lib/private-markets/quotes";
 
 const num = (name: string) => numeric(name, { mode: "number" });
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -191,6 +196,65 @@ export const unlistedQuotes = pgTable("unlisted_quotes", {
   price: num("price").notNull(),
   observedOn: date("observed_on").notNull(),
 });
+
+function privateInstrumentPolicies(table: string, instrumentId: SQLWrapper) {
+  const ownerOrg = sql`(select i.owner_org_id from public.instruments i where i.id = ${instrumentId})`;
+  const member = sql`public.is_org_member(${ownerOrg})`;
+  const owner = sql`public.is_org_owner((select i.owner_org_id from public.instruments i join public.orgs o on o.id = i.owner_org_id where i.id = ${instrumentId} and not o.is_demo))`;
+  return [
+    pgPolicy(`${table}_read`, { for: "select", to: "authenticated", using: member }),
+    pgPolicy(`${table}_owner_write`, { for: "all", to: "authenticated", using: owner, withCheck: owner }),
+  ];
+}
+
+export const privateCompanyProfiles = pgTable(
+  "private_company_profiles",
+  {
+    instrumentId: uuid("instrument_id").primaryKey().references(() => instruments.id, { onDelete: "cascade" }),
+    legalName: text("legal_name"),
+    cin: text("cin"),
+    isin: text("isin"),
+    sector: text("sector"),
+    website: text("website"),
+    ipoStatus: text("ipo_status", { enum: ["private", "drhp_filed", "listed"] }).notNull().default("private"),
+    drhpFiledOn: date("drhp_filed_on"),
+    listedSymbol: text("listed_symbol"),
+    ratingAgency: text("rating_agency"),
+    rating: text("rating"),
+    ratingDate: date("rating_date"),
+    ratingUrl: text("rating_url"),
+    revenueCr: num("revenue_cr"),
+    patCr: num("pat_cr"),
+    financialsPeriod: text("financials_period"),
+    financialsSourceUrl: text("financials_source_url"),
+    peers: text("peers").array().notNull().default([]),
+    quoteSources: jsonb("quote_sources").$type<DealerQuoteSource[]>().notNull().default([]),
+    trackPublic: boolean("track_public").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("private_company_profiles_ipo_status_check", sql`${t.ipoStatus} in ('private', 'drhp_filed', 'listed')`),
+    ...privateInstrumentPolicies("private_company_profiles", t.instrumentId),
+  ],
+).enableRLS();
+
+export const dealerQuotes = pgTable(
+  "dealer_quotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    instrumentId: uuid("instrument_id").notNull().references(() => instruments.id, { onDelete: "cascade" }),
+    site: text("site").notNull(),
+    url: text("url").notNull(),
+    price: num("price").notNull(),
+    observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+    observedOn: date("observed_on").notNull().generatedAlwaysAs(sql`(observed_at at time zone 'Asia/Kolkata')::date`),
+    flagged: boolean("flagged").notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("dealer_quotes_instrument_site_day_idx").on(t.instrumentId, t.site, t.observedOn),
+    ...privateInstrumentPolicies("dealer_quotes", t.instrumentId),
+  ],
+).enableRLS();
 
 // Holdings
 export const portfolios = pgTable(

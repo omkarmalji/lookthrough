@@ -4,10 +4,13 @@ import { asUser, createTestDb } from "../helpers/pglite";
 
 const userA = "00000000-0000-0000-0000-00000000000a";
 const userB = "00000000-0000-0000-0000-00000000000b";
+const analystA = "00000000-0000-0000-0000-00000000000c";
 
 let db: PGlite;
 let orgA: string;
 let orgB: string;
+let privateA: string;
+let privateB: string;
 
 async function one<T>(q: Promise<{ rows: T[] }>): Promise<T> {
   return (await q).rows[0];
@@ -17,7 +20,22 @@ beforeAll(async () => {
   db = await createTestDb();
   orgA = (await one<{ id: string }>(db.query("INSERT INTO orgs (name, type) VALUES ('A', 'pms') RETURNING id"))).id;
   orgB = (await one<{ id: string }>(db.query("INSERT INTO orgs (name, type) VALUES ('B', 'pms') RETURNING id"))).id;
-  await db.query("INSERT INTO memberships (user_id, org_id) VALUES ($1, $2), ($3, $4)", [userA, orgA, userB, orgB]);
+  await db.query("INSERT INTO memberships (user_id, org_id, role) VALUES ($1, $2, 'owner'), ($3, $4, 'owner'), ($5, $2, 'analyst')",
+    [userA, orgA, userB, orgB, analystA]);
+
+  async function insertPrivateMarket(orgId: string) {
+    const { id } = await one<{ id: string }>(db.query(
+      "INSERT INTO instruments (type, name, owner_org_id) VALUES ('unlisted_equity', 'Private Co', $1) RETURNING id", [orgId],
+    ));
+    await db.query("INSERT INTO private_company_profiles (instrument_id) VALUES ($1)", [id]);
+    await db.query(
+      "INSERT INTO dealer_quotes (instrument_id, site, url, price, observed_at) VALUES ($1, 'sharescart', 'https://sharescart.com/', 100, '2026-12-14 18:35Z')",
+      [id],
+    );
+    return id;
+  }
+  privateA = await insertPrivateMarket(orgA);
+  privateB = await insertPrivateMarket(orgB);
 
   const inst = await one<{ id: string }>(
     db.query("INSERT INTO instruments (type, name) VALUES ('equity_listed', 'Test Co') RETURNING id"),
@@ -63,6 +81,58 @@ describe("row level security", () => {
       (await q.query("SELECT * FROM holdings WHERE org_id = $1", [orgB])).rows,
     );
     expect(rows).toEqual([]);
+  });
+
+  for (const [table, column, updatedValue] of [
+    ["private_company_profiles", "legal_name", "'Updated Ltd'"],
+    ["dealer_quotes", "price", "123"],
+  ]) {
+    it(`members only see their own org's ${table}`, async () => {
+      const select = `SELECT instrument_id FROM ${table}`;
+      expect((await asUser(db, analystA, (q) => q.query(select))).rows).toEqual([{ instrument_id: privateA }]);
+      expect((await asUser(db, userB, (q) => q.query(select + " WHERE instrument_id = $1", [privateA]))).rows).toEqual([]);
+      expect((await asUser(db, userB, (q) => q.query(select))).rows).toEqual([{ instrument_id: privateB }]);
+    });
+
+    it(`only the owning org's owners can write ${table}`, async () => {
+      const update = `UPDATE ${table} SET ${column} = ${updatedValue} WHERE instrument_id = $1 RETURNING instrument_id`;
+      expect((await asUser(db, analystA, (q) => q.query(update, [privateA]))).rows).toEqual([]);
+      expect((await asUser(db, userB, (q) => q.query(update, [privateA]))).rows).toEqual([]);
+      expect((await asUser(db, userA, (q) => q.query(update, [privateA]))).rows).toEqual([{ instrument_id: privateA }]);
+      const move = `UPDATE ${table} SET instrument_id = $1 WHERE instrument_id = $2`;
+      await expect(asUser(db, userA, (q) => q.query(move, [privateB, privateA]))).rejects.toThrow(/row-level security/);
+    });
+  }
+
+  it("keeps private market rows hidden from anon even if the role has table grants", async () => {
+    await db.exec("BEGIN; GRANT SELECT ON private_company_profiles, dealer_quotes TO anon; SET LOCAL ROLE anon;");
+    try {
+      expect((await db.query("SELECT * FROM private_company_profiles")).rows).toEqual([]);
+      expect((await db.query("SELECT * FROM dealer_quotes")).rows).toEqual([]);
+    } finally {
+      await db.exec("ROLLBACK");
+    }
+  });
+
+  it("keeps private market rows read only in the shared sample workspace", async () => {
+    await db.query("UPDATE orgs SET is_demo = true WHERE id = $1", [orgA]);
+    try {
+      const rows = await asUser(db, userA, async (q) => {
+        const profile = await q.query("UPDATE private_company_profiles SET track_public = true RETURNING instrument_id");
+        const quote = await q.query("DELETE FROM dealer_quotes RETURNING instrument_id");
+        const readable = await q.query("SELECT instrument_id FROM private_company_profiles");
+        return { profile: profile.rows, quote: quote.rows, readable: readable.rows };
+      });
+      expect(rows).toEqual({ profile: [], quote: [], readable: [{ instrument_id: privateA }] });
+    } finally {
+      await db.query("UPDATE orgs SET is_demo = false WHERE id = $1", [orgA]);
+    }
+  });
+
+  it("keeps one quote per site and Kolkata calendar day", async () => {
+    const insert = "INSERT INTO dealer_quotes (instrument_id, site, url, price, observed_at) VALUES ($1, 'sharescart', 'https://sharescart.com/', 100, $2) RETURNING observed_on::text";
+    await expect(db.query(insert, [privateA, "2026-12-15 18:29Z"])).rejects.toThrow(/unique constraint/);
+    expect((await db.query(insert, [privateA, "2026-12-15 18:30Z"])).rows).toEqual([{ observed_on: "2026-12-16" }]);
   });
 
   it("user in org A cannot write into org B", async () => {
