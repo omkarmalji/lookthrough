@@ -83,7 +83,7 @@ export function AppShell({ children, name, firm, demo, publicDemo, admin, protot
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 pb-24 pt-7 outline-none sm:px-7 lg:px-10 lg:py-10 print:p-0">{children}</main>
       </div>
       {demo && <DemoTour firm={firm} />}
-      <nav aria-label="Mobile workspace" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Mobile workspace" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
         {primary.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={current(href) ? "page" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground", current(href) && "text-brand")}>
             <Icon className="size-4" aria-hidden /> {label}
