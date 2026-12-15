@@ -74,7 +74,9 @@ it("lists statement and estimated values with a previous mark and counts distinc
 
 it("shows daily medians, keeps seed runs idempotent and hides firm sample news from the investor", async () => {
   const detail = await getPrivateHolding({ user: firmUser, org: firm }, cedarId);
-  expect(detail?.history.at(-1)).toEqual({ date: addDaysIso(today, -3), close: 417 });
+  // History merges statement indications with unflagged dealer quotes, so it ends at the newest dealer quote.
+  expect(detail?.history.at(-1)).toMatchObject({ close: 462 });
+  expect(detail?.history.find(({ date }) => date === addDaysIso(today, -3))).toBeDefined();
   expect(detail?.quotes).toHaveLength(3);
   expect(detail?.timeline).toHaveLength(1);
   expect(detail?.holders).toHaveLength(1);

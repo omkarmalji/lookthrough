@@ -122,7 +122,11 @@ export function getPrivateHolding({ user, org }: Scope, id: string) {
     return {
       instrument, profile, ...marks, now, peers, quotes, timeline, holders, sensitivities,
       basketMove: peerBasketReturn(basket, addDaysIso(today, -30), today),
-      history: dailyQuoteMedians(historyQuotes),
+      // Statement indications and unflagged dealer quotes together, so the chart agrees with the quote list beside it.
+      history: dailyQuoteMedians([
+        ...historyQuotes,
+        ...quotes.filter(({ flagged }) => !flagged).map(({ price, observedOn }) => ({ price, observedOn })),
+      ]),
     };
   });
 }
