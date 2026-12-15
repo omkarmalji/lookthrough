@@ -3,12 +3,14 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { flags } from "@/lib/env";
-import { demoAccounts } from "@/lib/auth/demo";
+import { demoAccounts, privateAccountEmail } from "@/lib/auth/demo";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
+/** Password only signs into the private workspace; an email signs into any other account. */
 export async function signIn(form: FormData) {
+  const email = String(form.get("email") ?? "").trim();
   const credentials = z.object({ email: z.email(), password: z.string().min(1).max(256) }).safeParse({
-    email: form.get("email"), password: form.get("password"),
+    email: email || privateAccountEmail(), password: form.get("password"),
   });
   if (!credentials.success) redirect("/login?error=credentials");
   const supabase = await createSupabaseServer();

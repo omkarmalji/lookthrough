@@ -2,6 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { demoAccounts, publicDemoEnabled } from "@/lib/auth/demo";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
+/**
+ * Public entry to the shared sample workspace. Whoever is signed in, the visitor
+ * ends up in a sample account, so this link never opens real client data.
+ */
 export async function GET(request: NextRequest) {
   const redirect = (destination: URL) => NextResponse.redirect(destination, {
     headers: { "Cache-Control": "private, no-store" },
@@ -19,14 +23,17 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const mode = request.nextUrl.searchParams.get("mode") === "investor" ? "investor" : "firm";
+  const account = demoAccounts[mode];
   const supabase = await createSupabaseServer();
   const { data } = await supabase.auth.getClaims();
-  if (data?.claims.sub) return redirect(destination);
+  if (data?.claims.email === account.email) return redirect(destination);
+  // A different session (for example the private workspace) is replaced, never reused.
+  if (data?.claims.sub) await supabase.auth.signOut({ scope: "local" });
 
   const password = process.env.DEMO_PASSWORD;
   if (password) {
-    const mode = request.nextUrl.searchParams.get("mode") === "investor" ? "investor" : "firm";
-    const { error } = await supabase.auth.signInWithPassword({ email: demoAccounts[mode].email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: account.email, password });
     if (!error) return redirect(destination);
   }
 

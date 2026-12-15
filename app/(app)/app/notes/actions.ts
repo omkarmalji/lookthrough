@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireFirm } from "@/lib/auth/session";
+import { DEMO_READ_ONLY, isSampleWorkspace } from "@/lib/auth/demo";
 import { withUser } from "@/lib/db/client";
 import { draftClientNotes } from "@/lib/db/queries/notes";
 import { clientNotes } from "@/lib/db/schema";
@@ -27,6 +28,7 @@ export async function draftNotes(form: FormData) {
 
 export async function saveNote(form: FormData) {
   const { user, org } = await requireFirm();
+  if (isSampleWorkspace(org)) return DEMO_READ_ONLY;
   const data = z.object({ id: z.uuid(), body: z.string().trim().min(1).max(12_000), status: z.enum(["draft", "final"]) }).safeParse(Object.fromEntries(form));
   if (!data.success) return { ok: false, message: "Enter note text of 12,000 characters or fewer." };
   const { id, body, status } = data.data;

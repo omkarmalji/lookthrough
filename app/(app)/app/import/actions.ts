@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireWorkspace } from "@/lib/auth/session";
+import { DEMO_READ_ONLY, isSampleWorkspace } from "@/lib/auth/demo";
 import { withUser } from "@/lib/db/client";
 import { instrumentType } from "@/lib/db/schema";
 import { ensurePrivateInstruments, privateInstrumentKey, writeHoldingsCsv, saveManualPosition } from "@/lib/db/queries/imports";
@@ -66,6 +67,7 @@ export async function reviewCas(form: FormData): Promise<Review> {
 
 export async function confirmImport(values: unknown) {
   const workspace = await requireWorkspace();
+  if (isSampleWorkspace(workspace.org)) return DEMO_READ_ONLY;
   const result = z.object({
     source: z.enum(brokers),
     rows: z.array(importRow.extend({ instrumentId: z.uuid().optional(), private: z.boolean().optional() })).min(1).max(MAX_ROWS),
@@ -104,6 +106,7 @@ const position = z.object({
 
 export async function addManualPosition(form: FormData) {
   const workspace = await requireWorkspace();
+  if (isSampleWorkspace(workspace.org)) return DEMO_READ_ONLY;
   const result = position.safeParse({
     name: form.get("name") ?? "", type: form.get("type") ?? "pms_strategy",
     clientId: form.get("clientId") ?? "", existing: form.get("existing") ?? "", clientName: form.get("clientName") || undefined,
@@ -126,7 +129,8 @@ export async function addManualPosition(form: FormData) {
 }
 
 export async function extractConstituents(text: string) {
-  await requireWorkspace();
+  const { org } = await requireWorkspace();
+  if (isSampleWorkspace(org)) return DEMO_READ_ONLY;
   if (!llmAvailable()) return { ok: false, message: "AI extraction is unavailable. Paste symbols and weights to continue." };
   if (typeof text !== "string" || !text.trim() || text.length > 20_000) return { ok: false, message: "Paste a factsheet excerpt of up to 20,000 characters." };
   try {

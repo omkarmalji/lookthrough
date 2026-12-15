@@ -1,7 +1,7 @@
 import "@/lib/env-load";
 import { randomBytes } from "node:crypto";
 import { appendFileSync } from "node:fs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { closeDb, getDb, type Tx } from "@/lib/db/client";
 import { clients, eventEntities, eventFactors, events, holdings, memberships, orgs, portfolios, profiles } from "@/lib/db/schema";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
@@ -42,7 +42,9 @@ const investorAllocation: Allocation = [
   ["HDFCBANK", 10], ["flexi", 24], ["northstar", 12], ["INFY", 8], ["INDIGO", 6], ["RELIANCE", 7],
   ["SUNPHARMA", 6], ["mid", 10], ["banking", 8], ["balanced", 5], ["unlisted-a", 4],
 ];
-const firmId = demoId("org:firm");
+// "org:firm" is the original demo firm. It now holds real client data (is_demo = false), so the
+// sample firm uses its own key and the seed never writes into that org again.
+const firmId = demoId("org:sample-firm");
 const investorId = demoId("org:investor");
 
 async function ensureDemoUser(email: string, fullName: string, password: string) {
@@ -108,6 +110,9 @@ async function main() {
   const db = getDb();
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lookthrough-demo-seed'))`);
+    const blocked = await tx.select({ id: orgs.id }).from(orgs)
+      .where(and(inArray(orgs.id, [firmId, investorId]), eq(orgs.isDemo, false)));
+    if (blocked.length) throw new Error("A sample org id belongs to a real workspace. Nothing was written.");
     const reference = await seedReference(tx, today);
     await tx.insert(orgs).values([
       { id: firmId, name: demoAccounts.firm.name, type: "pms", isDemo: true, sebiRegNo: "INP000000000 (demo)" },
@@ -123,6 +128,10 @@ async function main() {
     await tx.insert(memberships).values([
       { userId: firmUser, orgId: firmId }, { userId: investorUser, orgId: investorId }, { userId: adminUser, orgId: firmId },
     ]).onConflictDoNothing();
+    const realMemberships = await tx.select({ orgId: memberships.orgId }).from(memberships)
+      .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+      .where(and(inArray(memberships.userId, [firmUser, investorUser]), eq(orgs.isDemo, false)));
+    if (realMemberships.length) throw new Error("A shared sample account belongs to a real workspace. Remove that membership first.");
     for (const [i, name] of names.entries()) await seedPortfolio(tx, reference, today, firmId, name, i);
     await seedPortfolio(tx, reference, today, investorId, "Me", 0);
     for (const sample of sampleEvents) {

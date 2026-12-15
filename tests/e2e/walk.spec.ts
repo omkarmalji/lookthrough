@@ -16,6 +16,7 @@ for (const edition of [
     await page.addInitScript((theme) => localStorage.setItem("theme", theme), edition.dark ? "dark" : "light");
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByText("Sign in with an email instead").click();
     await page.getByLabel("Email").fill("admin@demo.local");
     const password = process.env.DEMO_ADMIN_PASSWORD;
     if (!password) throw new Error("Set a dedicated demo admin password.");

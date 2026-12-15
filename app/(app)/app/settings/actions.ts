@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireWorkspace } from "@/lib/auth/session";
+import { DEMO_READ_ONLY, isSampleWorkspace } from "@/lib/auth/demo";
 import { withUser } from "@/lib/db/client";
 import { clients, holdings, orgs, portfolios, profiles } from "@/lib/db/schema";
 import { matchWorkspace } from "@/lib/jobs/match-events";
@@ -11,6 +12,7 @@ import { stripDashes } from "@/lib/compliance/guard";
 
 export async function saveSettings(form: FormData) {
   const { user, org, role } = await requireWorkspace();
+  if (isSampleWorkspace(org)) return DEMO_READ_ONLY;
   const section = form.get("section");
   const values = Object.fromEntries(form);
   if (section === "profile") {
@@ -44,6 +46,7 @@ export async function saveSettings(form: FormData) {
 
 export async function saveHoldingRoute(form: FormData) {
   const { user, org } = await requireWorkspace();
+  if (isSampleWorkspace(org)) return DEMO_READ_ONLY;
   const result = z.object({
     id: z.uuid(),
     route: z.enum(["repatriable", "non_repatriable", ""]),

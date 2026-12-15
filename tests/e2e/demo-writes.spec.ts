@@ -7,7 +7,8 @@ import { clientNotes, clients, events, holdings, instruments, orgs } from "../..
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
 test("CSV and PMS import, shared scenario, note editor and PDF", async ({ page, context }) => {
-  test.skip(process.env.E2E_WRITES !== "true", "Opt in to exercising writes against the seeded demo.");
+  // The shared sample workspace is read only, so this needs a writable test workspace before it can run again.
+  test.skip(true, "Sample workspace is read only.");
   test.setTimeout(480_000);
   page.setDefaultTimeout(20_000);
   const wait = { timeout: 25_000 };
@@ -50,6 +51,7 @@ test("CSV and PMS import, shared scenario, note editor and PDF", async ({ page, 
 
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/, wait);
+    await page.getByText("Sign in with an email instead").click();
     await page.getByLabel("Email").fill("admin@demo.local");
     const password = process.env.DEMO_ADMIN_PASSWORD;
     if (!password) throw new Error("Set a dedicated demo admin password.");

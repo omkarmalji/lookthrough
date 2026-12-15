@@ -4,7 +4,7 @@ import { istDateString } from "@/lib/format/dates";
 import { PageHeading } from "@/components/page-heading";
 import { ImportCsv } from "@/components/imports/import-csv";
 import { ImportManual } from "@/components/imports/import-manual";
-import { publicDemoEnabled } from "@/lib/auth/demo";
+import { isSampleWorkspace } from "@/lib/auth/demo";
 
 export const metadata = { title: "Import holdings" };
 
@@ -15,8 +15,8 @@ export default async function ImportPage({ searchParams }: PageProps<"/app/impor
   const firm = workspace.org.type !== "individual";
   return <>
     <PageHeading title="Import holdings" description="Add positions from a broker file or enter a statement manually." />
-    {workspace.org.isDemo && publicDemoEnabled() && (
-      <p className="mb-4 text-sm text-muted-foreground">This demo workspace is shared. Import sample holdings only.</p>
+    {isSampleWorkspace(workspace.org) && (
+      <p className="mb-4 rounded-md border bg-brand-soft px-3 py-2 text-sm">This is a shared sample workspace. You can review a file to see how matching works; saving is switched off.</p>
     )}
     <div className="space-y-5">
       <ImportCsv firm={firm} clients={people.map(({ id, name }) => ({ id, name }))} />

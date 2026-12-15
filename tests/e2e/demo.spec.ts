@@ -1,10 +1,14 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("lookthrough-demo-tour", "done"));
+});
+
 test("firm sign-in, event detail and accessible briefing PDF", async ({ page }) => {
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole("button", { name: "Enter as demo PMS firm" }).click();
+  await page.goto("/demo");
   await expect(page).toHaveURL(/\/app$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /events? touched/ })).toBeVisible();
   await expect.poll(() => page.getByRole("article").count()).toBeGreaterThanOrEqual(5);
@@ -30,8 +34,7 @@ test("firm sign-in, event detail and accessible briefing PDF", async ({ page }) 
 });
 
 test("investor sees holdings paths and cannot access Admin", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Enter as demo investor" }).click();
+  await page.goto("/demo?mode=investor");
   await expect(page).toHaveURL(/\/app$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /portfolio since yesterday/ })).toBeVisible();
   await page.getByRole("link", { name: /HDFC Bank files/i }).click();

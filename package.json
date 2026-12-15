@@ -17,6 +17,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
+    "private:password": "tsx scripts/set-private-password.ts",
     "tag:universe": "tsx scripts/tag-universe.ts",
     "jobs:watch": "tsx scripts/jobs-watch.ts",
     "jobs:run": "tsx scripts/run-job.ts",

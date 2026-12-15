@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin, requireFirm } from "@/lib/auth/session";
+import { DEMO_READ_ONLY, isSampleWorkspace } from "@/lib/auth/demo";
 import { saveManualEvent } from "@/lib/db/queries/manual-events";
 import { matchWorkspace } from "@/lib/jobs/match-events";
 import { upgradeCardNarratives } from "@/lib/llm/upgrade-cards";
@@ -18,7 +19,11 @@ export async function createScenario(scope: "admin" | "firm", form: FormData) {
   if (scope !== "admin" && scope !== "firm") return { ok: false, message: "Invalid event scope." };
   let orgId: string | null = null;
   if (scope === "admin") await requireAdmin();
-  else orgId = (await requireFirm()).org.id;
+  else {
+    const { org } = await requireFirm();
+    if (isSampleWorkspace(org)) return DEMO_READ_ONLY;
+    orgId = org.id;
+  }
   const parsed = z.object({
     title: z.string().trim().min(4).max(200),
     summary: z.string().trim().min(10).max(1000),
@@ -53,7 +58,7 @@ export async function createScenario(scope: "admin" | "firm", form: FormData) {
  */
 export async function suggestScenario(scope: "admin" | "firm", title: string, summary: string) {
   if (scope === "admin") await requireAdmin();
-  else await requireFirm();
+  else if (isSampleWorkspace((await requireFirm()).org)) return DEMO_READ_ONLY;
   const input = z.object({ title: z.string().trim().min(4).max(200), summary: z.string().trim().max(1000) }).safeParse({ title, summary });
   if (!input.success) return { ok: false as const, message: "Write a short title first." };
   if (!llmAvailable()) return { ok: false as const, message: "AI is not connected. Choose factors below." };
